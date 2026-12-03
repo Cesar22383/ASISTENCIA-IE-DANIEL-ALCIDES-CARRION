@@ -693,9 +693,12 @@ async function analizarFotos() {
     if (["Nuevo","Bueno","Regular","Malo"].includes(datos.estado)) elegirEstado(datos.estado);
     const obs = [datos.observacion, datos.codigo_servicio ? "Express Service Code: " + datos.codigo_servicio : null].filter(Boolean).join(". ");
     ponerAuto("observacion", obs);
-    if (datos.precio_nuevo_referencial > 0) ponerAuto("precio", Math.round(Number(datos.precio_nuevo_referencial)));
-    const af = parseInt(datos.anio_fabricacion, 10);
-    if (af > 1980 && af <= new Date().getFullYear()) ponerAuto("anio", af);
+    const precioIA = Number(datos.precio_nuevo_referencial);
+    ponerAuto("precio", precioIA > 0 ? Math.round(precioIA) : precioRef($("denominacion").value));
+    const hoy = new Date().getFullYear();
+    const af = parseInt(datos.anio_fabricacion, 10), ae = parseInt(datos.anio_estimado, 10);
+    if (af > 1980 && af <= hoy) { ponerAuto("anio", af); $("anio").dataset.origen = "etiqueta"; }
+    else if (ae > 1980 && ae <= hoy) { ponerAuto("anio", ae); $("anio").dataset.origen = "estimado"; }
     calcularValores();
   }
   // Sin código / sin serie
@@ -732,16 +735,28 @@ async function agregarFoto(archivo) {
    VALORES APROXIMADOS (depreciación lineal)
    ===================================================== */
 const FACTOR_ESTADO = { Nuevo: 1, Bueno: 0.8, Regular: 0.55, Malo: 0.2 };
+// Precios referenciales de un bien NUEVO (S/) si la IA no da uno
+const PRECIOS_REF = [
+  [/laptop|portatil/, 2500], [/tablet|tableta/, 700], [/cpu|unidad central/, 2000], [/computadora/, 2500],
+  [/monitor/, 550], [/proyector/, 2200], [/impresora/, 800], [/televisor/, 1500], [/teclado/, 50], [/mouse/, 30],
+  [/parlante|equipo de sonido/, 250], [/cargador/, 120], [/estabilizador/, 150], [/router|switch/, 200], [/ecran|pantalla para/, 350],
+  [/silla.*plastic/, 45], [/silla.*(metal|fierro)/, 90], [/silla/, 80], [/carpeta/, 180], [/escritorio/, 450], [/mesa/, 250],
+  [/estante|armario|archivador/, 400], [/pizarra/, 300], [/ventilador/, 120], [/extintor/, 150], [/botiquin/, 80]
+];
+function precioRef(denominacion) { const d = norm(denominacion); const f = PRECIOS_REF.find(([re]) => re.test(d)); return f ? f[1] : null; }
 function tasaDepreciacion(denominacion) {
   const d = norm(denominacion);
   if (/computadora|laptop|portatil|cpu|unidad central|monitor|tablet|tableta|impresora|proyector|teclado|mouse|router|switch|parlante|televisor|cargador|estabilizador|xo|camara|celular|disco|servidor|escaner|multimedia|equipo de sonido|microfono/.test(d)) return { tasa: 0.25, tipo: "equipo electrónico o de cómputo (25 % al año, 4 años)" };
   return { tasa: 0.10, tipo: "mueble o equipo (10 % al año, 10 años)" };
 }
 function calcularValores() {
+  if (!$("precio").value && $("denominacion").value.trim()) { const pr = precioRef($("denominacion").value); if (pr) { $("precio").value = pr; $("precio").classList.add("auto"); } }
   const precio = parseFloat($("precio").value), anio = parseInt($("anio").value, 10);
   const nota = $("notaValor");
   if (!(precio > 0) || !(anio > 1900)) {
-    nota.innerHTML = "💡 Escribe el <b>año aproximado de compra</b> y el <b>precio nuevo</b> (la IA lo sugiere) y se calculan solos el valor neto y la tasación.";
+    nota.innerHTML = !(anio > 1900)
+      ? "💡 Falta el <b>año aproximado de compra</b>: escríbelo (ej. 2020) y se calculan solos el valor neto y la tasación."
+      : "💡 Falta el <b>precio nuevo referencial</b>: escríbelo y se calculan solos el valor neto y la tasación.";
     return;
   }
   const anios = Math.max(0, new Date().getFullYear() - anio);
@@ -753,7 +768,8 @@ function calcularValores() {
     const c = $(id);
     if (!c.value || c.classList.contains("auto")) { c.value = (i ? tasacion : neto).toFixed(2); c.classList.add("auto"); }
   });
-  nota.innerHTML = `📐 Estimado como <b>${tipo}</b>: ${anios} año(s) de uso → queda ${Math.round(resto * 100)} % del valor` +
+  const origen = $("anio").dataset.origen === "estimado" && $("anio").classList.contains("auto") ? " (año estimado por la IA, corrígelo si lo sabes)" : "";
+  nota.innerHTML = `📐 Estimado como <b>${tipo}</b>: ${anios} año(s) de uso${origen} → queda ${Math.round(resto * 100)} % del valor` +
     (resto === 0 ? " (totalmente depreciado)" : "") + `. Tasación según estado <b>${estado}</b>. <i>Son valores referenciales, no una tasación oficial.</i>`;
 }
 
