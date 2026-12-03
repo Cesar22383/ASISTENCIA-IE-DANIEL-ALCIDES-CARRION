@@ -238,6 +238,10 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
 #fotoFondo.ver{display:flex}
 #fotoFondo img{max-width:100%;max-height:80vh;border-radius:10px;background:#fff}
 #fotoFondo p{color:#fff}
+#fotoFondo img{max-height:70vh}
+#fotoMinis{display:flex;gap:8px}
+#fotoMinis img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:3px solid transparent;cursor:pointer;opacity:.7}
+#fotoMinis img.sel{border-color:#fff;opacity:1}
 
 #aviso{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(140px);background:#1d2433;color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;z-index:200;transition:transform .3s;max-width:92%;text-align:center}
 #aviso.ver{transform:translateX(-50%) translateY(0)}
@@ -496,7 +500,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
   <div id="lectorArchivo" style="display:none"></div>
   <button id="btnCerrarLector">Cancelar</button>
 </div>
-<div id="fotoFondo"><img id="fotoGrande" alt=""><p id="fotoTexto"></p><button class="btn-sec" id="btnCerrarFoto">Cerrar</button></div>
+<div id="fotoFondo"><img id="fotoGrande" alt=""><div id="fotoMinis"></div><p id="fotoTexto"></p><button class="btn-sec" id="btnCerrarFoto">Cerrar</button></div>
 <div id="cargando"><div class="rueda"></div><span id="cargandoTexto">Cargando...</span></div>
 <div id="aviso"></div>
 
@@ -523,7 +527,7 @@ let ambientes = [];          // {id,nombre,tipo,responsable,orden}
 let ambActual = null;        // nombre del ambiente elegido, o "" = todo el colegio
 let tipoNuevo = "Área";
 let estado = "Bueno";
-let fotoNueva = null;       // dataURL si se tomó foto nueva
+let fotoNueva = false;      // true si se tomó/quitó alguna foto
 let fotos = [null, null, null];   // fotos del modo automático
 let ranuraActiva = 0;
 let turnoIA = 0;
@@ -754,7 +758,7 @@ async function agregarFoto(archivo) {
   try {
     const dataUrl = await comprimir(archivo);
     fotos[ranuraActiva] = dataUrl;
-    if (ranuraActiva === 0) fotoNueva = dataUrl;
+    fotoNueva = true;
     pintarFotos();
     analizarFotos();
   } catch (e) { aviso(e.message, true); }
@@ -829,12 +833,13 @@ function elegirEstado(e) {
   document.querySelectorAll(".estado").forEach(b => b.classList.toggle("sel", b.dataset.e === e));
   if ($("precio")) calcularValores();
 }
-function mostrarFoto(src) {
-  fotos = [src || null, null, null];
+function mostrarFoto(lista) {
+  lista = Array.isArray(lista) ? lista : [lista];
+  fotos = [lista[0] || null, lista[1] || null, lista[2] || null];
   pintarFotos();
 }
 async function cargarEnFormulario(b) {
-  editando = b; fotoNueva = null; turnoIA++;
+  editando = b; fotoNueva = false; turnoIA++;
   document.querySelectorAll(".auto").forEach(c => c.classList.remove("auto"));
   estadoIA("");
   $("codigo").value = b.codigo_patrimonial || "";
@@ -852,11 +857,11 @@ async function cargarEnFormulario(b) {
   elegirEstado(b.estado || "Bueno");
   $("btnGuardar").textContent = "✔ Guardar cambios";
   mostrarFoto(null);
-  const foto = await traerFoto(b.id);
-  if (editando === b) mostrarFoto(foto);
+  const lista = await traerFoto(b.id);
+  if (editando === b) mostrarFoto(lista);
 }
 function limpiar(mantenerUbicacion) {
-  editando = null; fotoNueva = null;
+  editando = null; fotoNueva = false;
   ["codigo","denominacion","marca","modelo","color","dimensiones","serie","cuenta","valorNeto","valorTasacion","observacion","anio","precio"].forEach(id => $(id).value = "");
   $("causal").value = leerLocal("inv_causal") || "Donación";
   $("procedencia").value = leerLocal("inv_procedencia") || "";
@@ -872,10 +877,10 @@ function limpiar(mantenerUbicacion) {
 }
 async function traerFoto(id) {
   try {
-    const r = await fetch(SUPABASE_URL + "/rest/v1/bienes?select=foto&id=eq." + encodeURIComponent(id), { headers: cab() });
+    const r = await fetch(SUPABASE_URL + "/rest/v1/bienes?select=foto,foto2,foto3&id=eq." + encodeURIComponent(id), { headers: cab() });
     const d = await r.json();
-    return d[0] && d[0].foto ? d[0].foto : null;
-  } catch (e) { return null; }
+    return d[0] ? [d[0].foto, d[0].foto2, d[0].foto3].filter(Boolean) : [];
+  } catch (e) { return []; }
 }
 /* Reduce la foto para que pese poco (~100 KB) */
 function comprimir(archivo) {
@@ -932,7 +937,7 @@ async function guardar() {
   };
   if (!datos.denominacion) return aviso("Falta la denominación del bien.", true);
   if (!datos.ubicacion) return aviso("Falta el ambiente (ubicación física).", true);
-  if (fotoNueva) datos.foto = fotoNueva;
+  if (fotoNueva) { const l = fotos.filter(Boolean); datos.foto = l[0] || null; datos.foto2 = l[1] || null; datos.foto3 = l[2] || null; }
   const cantidad = editando ? 1 : Math.max(1, Math.min(100, parseInt($("cantidad").value, 10) || 1));
   if (codigo) {
     const otro = bienes.find(b => b.codigo_patrimonial === codigo && (!editando || b.id !== editando.id));
@@ -1103,9 +1108,17 @@ async function verFoto(id) {
   $("fotoTexto").textContent = "Cargando foto...";
   $("fotoGrande").removeAttribute("src");
   $("fotoFondo").classList.add("ver");
-  const f = await traerFoto(id);
-  if (f) { $("fotoGrande").src = f; $("fotoTexto").textContent = b.denominacion + " · " + b.codigo_dac; }
-  else $("fotoTexto").textContent = "Este bien no tiene foto.";
+  $("fotoMinis").innerHTML = "";
+  const l = await traerFoto(id);
+  if (!l.length) { $("fotoTexto").textContent = "Este bien no tiene foto."; return; }
+  const ver = i => {
+    $("fotoGrande").src = l[i];
+    $("fotoTexto").textContent = b.denominacion + " · " + b.codigo_dac + (l.length > 1 ? "  —  foto " + (i + 1) + " de " + l.length : "");
+    $("fotoMinis").querySelectorAll("img").forEach((m, k) => m.classList.toggle("sel", k === i));
+  };
+  $("fotoMinis").innerHTML = l.length > 1 ? l.map((f, i) => `<img src="${f}" data-k="${i}" alt="">`).join("") : "";
+  $("fotoMinis").onclick = e => { const m = e.target.closest("img"); if (m) { e.stopPropagation(); ver(+m.dataset.k); } };
+  ver(0);
 }
 async function borrar(id) {
   const b = bienes.find(x => x.id === id);
@@ -1316,7 +1329,7 @@ $("btnBuscar").onclick = buscarCodigo;
 $("codigo").addEventListener("keydown", e => { if (e.key === "Enter") buscarCodigo(); });
 $("fotos").addEventListener("click", e => {
   const q = e.target.closest("[data-quitar]");
-  if (q) { e.stopPropagation(); const i = +q.dataset.quitar; fotos[i] = null; if (i === 0) fotoNueva = null; pintarFotos(); return; }
+  if (q) { e.stopPropagation(); const i = +q.dataset.quitar; fotos[i] = null; fotoNueva = true; pintarFotos(); return; }
   const r = e.target.closest(".ranura"); if (!r) return;
   ranuraActiva = +r.dataset.i; $("inputFotoIA").click();
 });
