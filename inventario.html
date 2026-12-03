@@ -233,8 +233,8 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
       <div class="sep">o escanea el código en vivo</div>
       <button class="btn-escanear sec" id="btnEscanear">📷 Escanear código patrimonial</button>
       <div class="fila-codigo">
-        <input id="codigo" placeholder="o escribe el código aquí" autocomplete="off" inputmode="numeric">
-        <button class="btn-sec" id="btnBuscar">🔍 Buscar</button>
+        <input id="codigo" placeholder="o escribe el código patrimonial" autocomplete="off" inputmode="numeric">
+        <button class="btn-sec" id="btnBuscar">✔ Verificar</button>
       </div>
       <div class="aviso-codigo" id="avisoCodigo"></div>
 
@@ -587,12 +587,14 @@ function buscarCodigo() {
     $("avisoCodigo").className = "aviso-codigo existe";
     $("avisoCodigo").textContent = "⚠️ Este bien ya está registrado (" + b.ubicacion + "). Puedes corregir sus datos.";
   } else {
-    const codigoGuardado = codigo;
-    limpiar(true);
-    $("codigo").value = codigoGuardado;
+    // Código nuevo: NO se borra nada de lo que ya se llenó (fotos ni datos)
+    if (editando) { const c = codigo; limpiar(true); $("codigo").value = c; }
+    $("codigo").classList.remove("auto");
     $("avisoCodigo").className = "aviso-codigo nuevo";
-    $("avisoCodigo").textContent = "✅ Código " + codigo + " — bien nuevo. Toma la foto y completa los datos.";
+    $("avisoCodigo").innerHTML = "✅ El código <b>" + esc(codigo) + "</b> todavía no está en el inventario. " +
+      (fotos.some(Boolean) ? "Revisa los datos y presiona <b>Guardar</b>." : "Toma las fotos (arriba) o completa los datos y presiona <b>Guardar</b>.");
   }
+  $("avisoCodigo").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 function elegirEstado(e) {
   estado = e;
