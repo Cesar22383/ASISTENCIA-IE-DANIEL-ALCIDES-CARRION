@@ -171,6 +171,20 @@ textarea{height:64px;resize:vertical}
 .cod-ant{display:block;font-size:11.5px;color:var(--gris);font-family:Consolas,monospace}
 .btn-etq{background:var(--azul);color:#fff;border:none;padding:11px 18px;border-radius:10px;font-weight:700;font-size:14px}
 
+/* cola de etiquetas */
+.cola{background:#fff;border:2px solid var(--azul2);border-radius:16px;padding:14px;margin-bottom:14px}
+.cola h3{font-size:16px;color:var(--azul);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cola h3 .badge{background:var(--azul);color:#fff;border-radius:20px;padding:2px 10px;font-size:13px}
+.cola .hoja{font-size:12.5px;color:var(--gris);margin:4px 0 10px}
+.cola table td,.cola table th{padding:7px 8px;font-size:13px}
+.cola .lista{max-height:260px;overflow:auto;border:1px solid #eef0f5;border-radius:10px}
+.cola .ops{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.cola .ops .imp{flex:2;min-width:180px;background:var(--azul);color:#fff;border:none;border-radius:12px;padding:12px;font-weight:700;font-size:15px}
+.cola .ops .vac{background:#fff;border:1.5px solid var(--borde);color:#3a4255;border-radius:12px;padding:11px 14px;font-weight:600}
+.cola .ops label{margin:0;font-size:12.5px;display:flex;align-items:center;gap:6px;font-weight:600}
+.cola .ops input{width:64px;padding:8px;text-align:center}
+.cola .vacia{text-align:center;color:var(--gris);font-size:13.5px;padding:14px}
+
 /* fotos */
 .fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .ranura{position:relative;border:2px dashed var(--borde);border-radius:12px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--gris);font-size:12px;text-align:center;cursor:pointer;background:#fafbfd;overflow:hidden;padding:6px}
@@ -298,6 +312,17 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
           <button class="sig" id="resSiguiente">Siguiente bien →</button>
         </div>
       </div>
+      <div class="cola" id="cola">
+        <h3>🏷️ Etiquetas por imprimir <span class="badge" id="colaN">0</span></h3>
+        <div class="hoja" id="colaHoja">Los códigos se agregan aquí al guardar cada bien. Imprímelos todos juntos en hoja carta (36 por hoja).</div>
+        <div class="lista"><table><thead><tr><th>N.°</th><th>Código DAC</th><th>Bien</th><th>Ambiente</th><th></th></tr></thead><tbody id="colaCuerpo"></tbody></table></div>
+        <div class="ops">
+          <button class="imp" id="colaImprimir">🖨️ Imprimir todas juntas</button>
+          <label title="Si tu hoja adhesiva ya tiene etiquetas usadas">Empezar en la etiqueta N.° <input id="colaInicio" type="number" min="1" max="36" value="1" inputmode="numeric"></label>
+          <button class="vac" id="colaVaciar">Vaciar lista</button>
+        </div>
+      </div>
+
       <div class="tarjeta" style="margin-top:0">
         <h3>📸 1. Toma las fotos y se llena solo</h3>
         <div class="fotos" id="fotos"></div>
@@ -548,6 +573,7 @@ async function cargarBienes() {
     // ambientes usados en bienes pero que no están en la lista (por si acaso)
     [...new Set(bienes.map(b => b.ubicacion))].forEach(u => { if (u && !ambientes.some(a => a.nombre === u)) ambientes.push({ nombre: u, tipo: "Área", responsable: null, orden: 900 }); });
     pintarSelector();
+    pintarCola();
     actualizarListas();
     pintarInventario();
     pintarContador();
@@ -931,6 +957,7 @@ async function guardar() {
     guardados.forEach(g => { const i = bienes.findIndex(b => b.id === g.id); if (i >= 0) bienes[i] = g; else bienes.push(g); });
     ordenarBienes();
     ultimosGuardados = guardados;
+    if (!editando) agregarACola(guardados);
     actualizarListas(); pintarInventario(); pintarSelector();
     limpiar(true);
     pintarContador();
@@ -960,7 +987,8 @@ function barrasDataUrl(texto) {
   JsBarcode(c, texto, { format: "CODE128", width: 3, height: 70, margin: 30, marginTop: 0, marginBottom: 0, displayValue: false });
   return c.toDataURL("image/png");
 }
-async function imprimirEtiquetas(lista, titulo) {
+async function imprimirEtiquetas(lista, titulo, inicio) {
+  inicio = Math.max(1, Math.min(36, inicio || 1)) - 1;
   if (!window.jspdf || !window.qrcode || !window.JsBarcode) return aviso("No cargaron las herramientas de impresión. Revisa tu internet y recarga.", true);
   lista = lista.filter(b => b.codigo_dac);
   if (!lista.length) return aviso("No hay etiquetas para imprimir.", true);
@@ -968,9 +996,10 @@ async function imprimirEtiquetas(lista, titulo) {
   const doc = new jsPDF({ unit: "mm", format: "letter" });
   const PW = 215.9, PH = 279.4, COLS = 4, FILAS = 9, LW = PW / COLS, LH = PH / FILAS;
   const logo = await insignia();
-  lista.forEach((b, i) => {
+  lista.forEach((b, k) => {
+    const i = k + inicio;
     const pos = i % (COLS * FILAS);
-    if (i > 0 && pos === 0) doc.addPage();
+    if (k > 0 && pos === 0) doc.addPage();
     const x = (pos % COLS) * LW, y = Math.floor(pos / COLS) * LH;
     doc.setDrawColor(225); doc.setLineWidth(0.08); doc.rect(x, y, LW, LH);            // guía de corte
     doc.addImage(qrDataUrl(b.codigo_dac), "PNG", x + 1.5, y + 1.5, 16.5, 16.5);
@@ -1000,6 +1029,37 @@ function pintarContador() {
   const u = $("ubicacion").value.trim();
   const n = bienes.filter(b => b.ubicacion === u).length;
   $("contador").textContent = u ? `📍 ${u}: ${n} bien(es) registrados · Total del colegio: ${bienes.length}` : `Total registrados: ${bienes.length}`;
+}
+
+/* =====================================================
+   COLA DE ETIQUETAS (se acumulan para imprimir juntas)
+   ===================================================== */
+function leerCola() { try { return JSON.parse(localStorage.getItem("inv_cola") || "[]"); } catch (e) { return []; } }
+function guardarCola(c) { guardarLocal("inv_cola", JSON.stringify(c)); }
+function agregarACola(lista) {
+  const c = leerCola();
+  lista.forEach(g => { if (!c.includes(g.id)) c.push(g.id); });
+  guardarCola(c); pintarCola();
+}
+function bienesEnCola() {
+  return leerCola().map(id => bienes.find(b => b.id === id)).filter(Boolean);
+}
+function pintarCola() {
+  const lista = bienesEnCola();
+  guardarCola(lista.map(b => b.id));   // limpia los que ya no existen
+  const n = lista.length;
+  $("colaN").textContent = n;
+  const inicio = Math.max(1, Math.min(36, parseInt($("colaInicio").value, 10) || 1));
+  const total = n + inicio - 1, hojas = Math.ceil(total / 36) || 0;
+  $("colaHoja").textContent = n
+    ? `${n} etiqueta(s) · ${hojas} hoja(s) carta · en la última hoja quedan ${hojas * 36 - total} espacio(s) libres`
+    : "Los códigos se agregan aquí al guardar cada bien. Imprímelos todos juntos en hoja carta (36 por hoja).";
+  $("colaCuerpo").innerHTML = n ? lista.map((b, i) => `<tr>
+      <td><b>${i + 1}</b></td><td><span class="cod-dac">${esc(b.codigo_dac)}</span></td>
+      <td>${esc(b.denominacion)}</td><td>${esc((b.ubicacion || "").replace("Aula de Innovación Pedagógica", "AIP"))}</td>
+      <td><button class="mini del" data-quitar-cola="${b.id}" title="Quitar de la lista">✕</button></td></tr>`).join("")
+    : `<tr><td colspan="5" class="vacia">Aún no hay etiquetas. Registra un bien y su código aparecerá aquí.</td></tr>`;
+  $("colaImprimir").disabled = !n;
 }
 
 /* =====================================================
@@ -1048,7 +1108,7 @@ async function borrar(id) {
     const r = await fetch(SUPABASE_URL + "/rest/v1/bienes?id=eq." + id, { method: "DELETE", headers: cab() });
     if (!r.ok) await error(r);
     bienes = bienes.filter(x => x.id !== id);
-    actualizarListas(); pintarInventario(); pintarContador(); pintarSelector();
+    actualizarListas(); pintarInventario(); pintarContador(); pintarSelector(); pintarCola();
     aviso("Bien eliminado.");
   } catch (e) { aviso(e.message, true); }
 }
@@ -1268,6 +1328,21 @@ $("btnPdf").onclick = descargarPdf;
 $("btnEtiquetas").onclick = () => imprimirEtiquetas(filtrados(), $("filtroUbicacion").value || "todo_el_colegio");
 $("resImprimir").onclick = () => imprimirEtiquetas(ultimosGuardados, ultimosGuardados.length > 1 ? (ultimosGuardados[0].codigo_dac + "_al_" + ultimosGuardados[ultimosGuardados.length - 1].codigo_dac.split("-").pop()) : ultimosGuardados[0].codigo_dac);
 $("resSiguiente").onclick = () => { $("resultado").classList.remove("ver"); window.scrollTo({ top: 0, behavior: "smooth" }); };
+$("colaImprimir").onclick = async () => {
+  const lista = bienesEnCola(); if (!lista.length) return;
+  await imprimirEtiquetas(lista, "lote_" + new Date().toISOString().slice(0, 10), parseInt($("colaInicio").value, 10) || 1);
+  setTimeout(() => {
+    if (confirm("¿Se imprimieron bien las " + lista.length + " etiquetas?\n\nAceptar = vaciar la lista (ya están impresas)\nCancelar = mantenerlas para volver a imprimir")) {
+      guardarCola([]); $("colaInicio").value = 1; pintarCola();
+    }
+  }, 1500);
+};
+$("colaVaciar").onclick = () => { if (confirm("¿Quitar todas las etiquetas de la lista? (los bienes NO se borran)")) { guardarCola([]); pintarCola(); } };
+$("colaInicio").addEventListener("input", pintarCola);
+$("colaCuerpo").addEventListener("click", e => {
+  const b = e.target.closest("[data-quitar-cola]"); if (!b) return;
+  guardarCola(leerCola().filter(id => id !== Number(b.dataset.quitarCola))); pintarCola();
+});
 $("cantMenos").onclick = () => { $("cantidad").value = Math.max(1, (parseInt($("cantidad").value, 10) || 1) - 1); };
 $("cantMas").onclick = () => { $("cantidad").value = Math.min(100, (parseInt($("cantidad").value, 10) || 1) + 1); };
 $("cuerpo").addEventListener("click", e => {
