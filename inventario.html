@@ -332,7 +332,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
       <div class="sep">¿ya tiene código o etiqueta? escanéala</div>
       <button class="btn-escanear sec" id="btnEscanear">📷 Escanear etiqueta (DAC o patrimonial)</button>
       <div class="fila-codigo">
-        <input id="codigo" placeholder="Código patrimonial anterior (si tiene)" autocomplete="off" inputmode="numeric">
+        <input id="codigo" placeholder="Código anterior (de la institución donante)" autocomplete="off" inputmode="numeric">
         <button class="btn-sec" id="btnBuscar">✔ Verificar</button>
       </div>
       <div class="aviso-codigo" id="avisoCodigo"></div>
@@ -366,11 +366,12 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
         <div class="dos">
           <div><label>Cuenta contable <span class="op">(la indica la UGEL)</span></label><input id="cuenta" list="listaCuentas" autocomplete="off" inputmode="numeric" placeholder="Dejar vacío si no se sabe"></div>
           <div><label>Causal de alta</label>
-            <select id="causal">
+            <select id="causal" onchange="guardarLocal('inv_causal', this.value)">
               <option value="">— Elegir —</option>
               <option>Compra</option><option>Donación</option><option>Transferencia</option>
               <option>Reposición</option><option>Fabricación</option><option>Saneamiento</option><option>Otro</option>
             </select></div>
+          <div style="grid-column:1 / 3"><label>Procedencia <span class="op">(institución donante o de origen)</span></label><input id="procedencia" list="listaProcedencias" placeholder="Ej.: Universidad Nacional de Frontera" autocomplete="off"></div>
           <div><label>Año de adquisición <span class="op">(aprox.)</span></label><input id="anio" type="number" min="1980" max="2100" step="1" inputmode="numeric" placeholder="Ej.: 2019"></div>
           <div><label>Precio nuevo referencial (S/)</label><input id="precio" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Lo sugiere la IA"></div>
           <div><label>Valor neto (S/) <span class="op">estimado</span></label><input id="valorNeto" type="number" step="0.01" min="0" inputmode="decimal"></div>
@@ -433,6 +434,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
 <datalist id="listaMarcas"></datalist>
 <datalist id="listaColores"></datalist>
 <datalist id="listaCuentas"></datalist>
+<datalist id="listaProcedencias"></datalist>
 
 <!-- ================= ELEGIR AMBIENTE ================= -->
 <div id="selector">
@@ -509,7 +511,7 @@ const FUNCION_IA = SUPABASE_URL + "/functions/v1/analizar-bien";
 const SIN_SERIE = "SIN SERIE";
 const TEXTOS_RANURA = ["Bien completo", "Etiqueta 1", "Etiqueta 2"];
 const COLEGIO = "I.E. DANIEL ALCIDES CARRIÓN – SANTA CRUZ";
-const COLUMNAS = "id,codigo_dac,anio_adquisicion,precio_referencial,codigo_patrimonial,denominacion,marca,modelo,color,dimensiones,serie,estado,cuenta_contable,valor_neto,causal_alta,valor_tasacion,ubicacion,observacion,creado,actualizado";
+const COLUMNAS = "id,codigo_dac,procedencia,anio_adquisicion,precio_referencial,codigo_patrimonial,denominacion,marca,modelo,color,dimensiones,serie,estado,cuenta_contable,valor_neto,causal_alta,valor_tasacion,ubicacion,observacion,creado,actualizado";
 
 const DENOMINACIONES = ["Computadora personal portátil","Unidad central de proceso (CPU)","Monitor plano","Teclado","Mouse","Impresora","Proyector multimedia","Ecran / pantalla para proyección","Televisor","Parlante / equipo de sonido","Micrófono","Laptop XO","Tablet","Router","Switch","Estabilizador","Carpeta unipersonal","Silla","Mesa","Escritorio","Pizarra acrílica","Armario de metal","Armario de madera","Estante","Archivador","Ventilador","Extintor","Botiquín"];
 const MARCAS = ["HP","Lenovo","Dell","Acer","Asus","Samsung","LG","Epson","Canon","Brother","Sony","Panasonic","Advance","Halion","Teros","Microsoft","Genérico"];
@@ -585,6 +587,7 @@ function actualizarListas() {
   llenarDatalist("listaMarcas", MARCAS, bienes.map(b => b.marca));
   llenarDatalist("listaColores", COLORES, bienes.map(b => b.color));
   llenarDatalist("listaCuentas", [], bienes.map(b => b.cuenta_contable));
+  llenarDatalist("listaProcedencias", ["Universidad Nacional de Frontera", "MINEDU", "UGEL Sullana", "APAFA", "Municipalidad"], bienes.map(b => b.procedencia));
   const sel = $("filtroUbicacion"), prev = sel.value;
   const opciones = ambientes.map(a => `<option value="${esc(a.nombre)}">${a.tipo === "Aula" ? "🏫" : "🏢"} ${esc(a.nombre)}</option>`).join("");
   sel.innerHTML = `<option value="">📍 Todo el colegio</option>` + opciones;
@@ -842,6 +845,7 @@ async function cargarEnFormulario(b) {
   $("color").value = b.color || ""; $("dimensiones").value = b.dimensiones || "";
   $("serie").value = b.serie || ""; $("cuenta").value = b.cuenta_contable || "";
   $("causal").value = b.causal_alta || ""; $("valorNeto").value = b.valor_neto ?? "";
+  $("procedencia").value = b.procedencia || "";
   $("valorTasacion").value = b.valor_tasacion ?? ""; $("ubicacion").value = b.ubicacion || "";
   $("anio").value = b.anio_adquisicion ?? ""; $("precio").value = b.precio_referencial ?? "";
   $("observacion").value = b.observacion || "";
@@ -854,7 +858,8 @@ async function cargarEnFormulario(b) {
 function limpiar(mantenerUbicacion) {
   editando = null; fotoNueva = null;
   ["codigo","denominacion","marca","modelo","color","dimensiones","serie","cuenta","valorNeto","valorTasacion","observacion","anio","precio"].forEach(id => $(id).value = "");
-  $("causal").value = "";
+  $("causal").value = leerLocal("inv_causal") || "Donación";
+  $("procedencia").value = leerLocal("inv_procedencia") || "";
   if (ambActual) $("ubicacion").value = ambActual;
   elegirEstado("Bueno");
   turnoIA++;
@@ -917,6 +922,7 @@ async function guardar() {
     cuenta_contable: $("cuenta").value.trim() || null,
     valor_neto: numero($("valorNeto").value),
     causal_alta: $("causal").value || null,
+    procedencia: $("procedencia").value.trim() || null,
     valor_tasacion: numero($("valorTasacion").value),
     anio_adquisicion: $("anio").value ? parseInt($("anio").value, 10) : null,
     precio_referencial: numero($("precio").value),
@@ -956,6 +962,7 @@ async function guardar() {
     guardados.forEach(g => { const i = bienes.findIndex(b => b.id === g.id); if (i >= 0) bienes[i] = g; else bienes.push(g); });
     ordenarBienes();
     ultimosGuardados = guardados;
+    guardarLocal("inv_procedencia", $("procedencia").value.trim());
     if (!editando) agregarACola(guardados);
     actualizarListas(); pintarInventario(); pintarSelector();
     limpiar(true);
@@ -1079,7 +1086,7 @@ function pintarInventario() {
   $("rValor").textContent = soles(lista.reduce((s, b) => s + Number(b.valor_neto || 0), 0));
   $("cuerpo").innerHTML = lista.length ? lista.map((b, i) => `
     <tr>
-      <td>${i + 1}</td><td><span class="cod-dac">${esc(b.codigo_dac || "—")}</span>${b.codigo_patrimonial ? `<span class="cod-ant">Ant.: ${esc(b.codigo_patrimonial)}</span>` : ""}</td><td>${esc(b.denominacion)}</td>
+      <td>${i + 1}</td><td><span class="cod-dac">${esc(b.codigo_dac || "—")}</span>${b.codigo_patrimonial ? `<span class="cod-ant">Ant.: ${esc(b.codigo_patrimonial)}</span>` : ""}${b.procedencia ? `<span class="cod-ant" style="font-family:inherit">${esc(b.causal_alta || "")} · ${esc(b.procedencia)}</span>` : ""}</td><td>${esc(b.denominacion)}</td>
       <td>${esc(b.marca || "")}</td><td>${esc(b.modelo || "")}</td><td>${esc(b.serie || "")}</td>
       <td><span class="et et-${esc(b.estado)}">${esc(b.estado)}</span></td><td>${esc(b.ubicacion)}</td>
       <td style="white-space:nowrap">${soles(b.valor_neto)}</td>
@@ -1157,7 +1164,7 @@ async function descargarPdf() {
       ["Marca", "Modelo", "Color", "Dimensiones", "Serie"].map(t => ({ content: t, styles: h }))
     ],
     body: lista.map((b, i) => [i + 1, (b.codigo_dac || "") + (b.codigo_patrimonial ? "\nAnt.: " + b.codigo_patrimonial : ""), b.denominacion, b.marca || "", b.modelo || "", b.color || "", b.dimensiones || "", b.serie || "",
-      b.estado, b.cuenta_contable || "", b.valor_neto != null ? Number(b.valor_neto).toFixed(2) : "", b.causal_alta || "",
+      b.estado, b.cuenta_contable || "", b.valor_neto != null ? Number(b.valor_neto).toFixed(2) : "", (b.causal_alta || "") + (b.procedencia ? " – " + b.procedencia : ""),
       b.valor_tasacion != null ? Number(b.valor_tasacion).toFixed(2) : "", b.ubicacion]),
     theme: "grid",
     styles: { fontSize: 7.5, cellPadding: 1.4, lineColor: [0, 0, 0], lineWidth: 0.2, textColor: 0 },
