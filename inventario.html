@@ -73,6 +73,23 @@ textarea{height:64px;resize:vertical}
 .limpiar{flex:1;background:#fff;border:1.5px solid var(--gris);color:#3a4255;padding:16px;border-radius:12px;font-weight:700}
 .contador{text-align:center;font-size:13px;color:var(--gris);margin-top:10px}
 
+/* fotos */
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ranura{position:relative;border:2px dashed var(--borde);border-radius:12px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--gris);font-size:12px;text-align:center;cursor:pointer;background:#fafbfd;overflow:hidden;padding:6px}
+.ranura .ico{font-size:30px}
+.ranura img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ranura .quitar{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;width:26px;height:26px;font-size:14px;z-index:2}
+.ranura.principal{border-color:var(--azul2);border-style:solid;background:#eef3ff;color:var(--azul)}
+.estado-ia{margin-top:12px;padding:12px 14px;border-radius:10px;font-size:14px;display:none;line-height:1.4}
+.estado-ia.ver{display:block}
+.estado-ia.trabajando{background:#eef3ff;color:var(--azul)}
+.estado-ia.listo{background:#e3f6ea;color:var(--verde-osc)}
+.estado-ia.error{background:#fde8e8;color:var(--rojo)}
+.auto{background:#e3f6ea!important;border-color:#8fd3a9!important}
+.sep{display:flex;align-items:center;gap:10px;color:var(--gris);font-size:13px;margin:16px 0 6px}
+.sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--borde)}
+.btn-escanear.sec{background:#fff;color:var(--azul);border:2px solid var(--azul);box-shadow:none;padding:13px;font-size:15px}
+
 /* lector */
 #lectorFondo{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:14px}
 #lectorFondo.ver{display:flex}
@@ -154,7 +171,14 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
   <!-- ================= REGISTRAR ================= -->
   <section class="vista activa" id="vista-registro">
     <div class="registro">
-      <button class="btn-escanear" id="btnEscanear">📷 Escanear código patrimonial</button>
+      <div class="tarjeta" style="margin-top:0">
+        <h3>📸 1. Toma las fotos y se llena solo</h3>
+        <div class="fotos" id="fotos"></div>
+        <input type="file" id="inputFotoIA" accept="image/*" capture="environment" hidden>
+        <div class="estado-ia" id="estadoIA"></div>
+      </div>
+      <div class="sep">o escanea el código en vivo</div>
+      <button class="btn-escanear sec" id="btnEscanear">📷 Escanear código patrimonial</button>
       <div class="fila-codigo">
         <input id="codigo" placeholder="o escribe el código aquí" autocomplete="off" inputmode="numeric">
         <button class="btn-sec" id="btnBuscar">🔍 Buscar</button>
@@ -162,15 +186,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
       <div class="aviso-codigo" id="avisoCodigo"></div>
 
       <div class="tarjeta">
-        <h3>📷 Foto del bien</h3>
-        <label class="foto-caja" id="fotoCaja" for="inputFoto">
-          <span class="ico">📸</span><span>Toca aquí para tomar la foto</span>
-        </label>
-        <input type="file" id="inputFoto" accept="image/*" capture="environment" hidden>
-      </div>
-
-      <div class="tarjeta">
-        <h3>📦 Datos del bien</h3>
+        <h3>📦 2. Revisa los datos <span style="font-weight:400;color:var(--gris);font-size:12.5px">(en verde lo que se llenó solo)</span></h3>
         <label>Denominación *</label>
         <input id="denominacion" list="listaDenominacion" placeholder="Ej.: Computadora personal portátil" autocomplete="off">
         <div class="dos">
@@ -260,6 +276,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
 <div id="lectorFondo">
   <p id="lectorTexto">Apunta al código de barras de la etiqueta</p>
   <div id="lector"></div>
+  <div id="lectorArchivo" style="display:none"></div>
   <button id="btnCerrarLector">Cancelar</button>
 </div>
 <div id="fotoFondo"><img id="fotoGrande" alt=""><p id="fotoTexto"></p><button class="btn-sec" id="btnCerrarFoto">Cerrar</button></div>
@@ -273,6 +290,11 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
 const SUPABASE_URL = "https://glgmttpaqheuvqplbjrl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_MX3PWni7cZ3hF7JqtFXb9A_Ee0iwIIb";
 const PIN_ACCESO = "2026";
+const FUNCION_IA = SUPABASE_URL + "/functions/v1/analizar-bien";
+const UBICACION_FIJA = "Aula de Innovación Pedagógica";
+const SIN_CODIGO = "SIN CÓDIGO";
+const SIN_SERIE = "SIN SERIE";
+const TEXTOS_RANURA = ["Bien completo", "Etiqueta 1", "Etiqueta 2"];
 const COLEGIO = "I.E. DANIEL ALCIDES CARRIÓN – SANTA CRUZ";
 const COLUMNAS = "id,codigo_patrimonial,denominacion,marca,modelo,color,dimensiones,serie,estado,cuenta_contable,valor_neto,causal_alta,valor_tasacion,ubicacion,observacion,creado,actualizado";
 
@@ -284,6 +306,9 @@ const UBICACIONES = ["Dirección","Subdirección","Secretaría","Aula de Innovac
 let bienes = [];
 let estado = "Bueno";
 let fotoNueva = null;       // dataURL si se tomó foto nueva
+let fotos = [null, null, null];   // fotos del modo automático
+let ranuraActiva = 0;
+let turnoIA = 0;
 let editando = null;        // registro existente
 let lector = null, destinoLector = null;
 
@@ -379,6 +404,109 @@ async function leido(texto) {
 }
 
 /* =====================================================
+   MODO FOTOS (llenado automático)
+   ===================================================== */
+function pintarFotos() {
+  $("fotos").innerHTML = fotos.map((f, i) => f
+    ? `<div class="ranura" data-i="${i}"><img src="${f}" alt=""><button class="quitar" data-quitar="${i}" title="Quitar">✕</button></div>`
+    : `<div class="ranura ${i === 0 ? "principal" : ""}" data-i="${i}"><span class="ico">${i === 0 ? "📸" : "🏷️"}</span><span>${TEXTOS_RANURA[i]}</span></div>`
+  ).join("");
+}
+function estadoIA(clase, html) {
+  const e = $("estadoIA");
+  e.className = "estado-ia" + (clase ? " ver " + clase : "");
+  e.innerHTML = html || "";
+}
+/* Lee códigos de barras que aparecen dentro de una foto */
+async function leerBarrasDeFoto(dataUrl) {
+  if (!window.Html5Qrcode) return [];
+  try {
+    const blob = await (await fetch(dataUrl)).blob();
+    const archivo = new File([blob], "foto.jpg", { type: "image/jpeg" });
+    const lectorArchivo = new Html5Qrcode("lectorArchivo", { verbose: false, experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+    const r = await lectorArchivo.scanFileV2(archivo, false);
+    try { lectorArchivo.clear(); } catch (e) {}
+    return r && r.decodedText ? [r.decodedText.trim()] : [];
+  } catch (e) { return []; }
+}
+function codigoVacio() { const v = $("codigo").value.trim(); return !v || v === SIN_CODIGO; }
+function esCodigoPatrimonial(t) { return /^\d{8,14}$/.test(t); }
+function esSerieDell(t) { return /^[A-Z0-9]{7}$/.test(t) && /[A-Z]/.test(t) && /\d/.test(t); }
+
+function ponerAuto(id, valor) {
+  if (valor == null || String(valor).trim() === "" || String(valor).toLowerCase() === "null") return false;
+  const campo = $(id);
+  if (campo.value.trim() && !campo.classList.contains("auto")) return false;   // no pisar lo que escribió la persona
+  campo.value = String(valor).trim();
+  campo.classList.add("auto");
+  return true;
+}
+async function analizarFotos() {
+  const lista = fotos.filter(Boolean);
+  if (!lista.length) return;
+  const miTurno = ++turnoIA;
+  estadoIA("trabajando", "⏳ Analizando " + lista.length + " foto(s)... (unos segundos)");
+
+  // 1) Códigos de barras dentro de las fotos (exactos)
+  const barras = [];
+  for (const f of lista) barras.push(...await leerBarrasDeFoto(f));
+  if (miTurno !== turnoIA) return;
+  let leidos = [];
+  for (const t of barras) {
+    if (esCodigoPatrimonial(t) && codigoVacio()) { $("codigo").value = t; $("codigo").classList.add("auto"); leidos.push("código " + t); }
+    else if (!esCodigoPatrimonial(t)) { if (ponerAuto("serie", t)) leidos.push("serie " + t); if (esSerieDell(t)) ponerAuto("marca", "Dell"); }
+  }
+
+  // 2) Inteligencia artificial (Gemini) para el resto
+  let datos = null, errorIA = "";
+  try {
+    const r = await fetch(FUNCION_IA, { method: "POST", headers: cab(), body: JSON.stringify({ imagenes: lista }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) errorIA = j.error || ("Error " + r.status);
+    else datos = j.datos;
+  } catch (e) { errorIA = "No se pudo conectar con la IA."; }
+  if (miTurno !== turnoIA) return;
+
+  const llenados = [];
+  if (datos) {
+    if (datos.codigo_patrimonial && codigoVacio()) { $("codigo").value = String(datos.codigo_patrimonial).trim(); $("codigo").classList.add("auto"); llenados.push("código"); }
+    [["denominacion","denominacion"],["marca","marca"],["modelo","modelo"],["color","color"],["dimensiones","dimensiones"],["serie","serie"]]
+      .forEach(([k, id]) => { if (ponerAuto(id, datos[k])) llenados.push(id); });
+    if (["Nuevo","Bueno","Regular","Malo"].includes(datos.estado)) elegirEstado(datos.estado);
+    const obs = [datos.observacion, datos.codigo_servicio ? "Express Service Code: " + datos.codigo_servicio : null].filter(Boolean).join(". ");
+    ponerAuto("observacion", obs);
+  }
+  // Sin código / sin serie
+  if (!$("codigo").value.trim()) { $("codigo").value = SIN_CODIGO; $("codigo").classList.add("auto"); }
+  if (!$("serie").value.trim()) { $("serie").value = SIN_SERIE; $("serie").classList.add("auto"); }
+  if (!$("ubicacion").value.trim()) $("ubicacion").value = UBICACION_FIJA;
+
+  // ¿El código ya existe en el inventario?
+  const cod = $("codigo").value.trim();
+  const existe = cod !== SIN_CODIGO && bienes.find(b => b.codigo_patrimonial === cod);
+
+  if (datos) {
+    estadoIA("listo", "✅ Listo. Revisa los campos en <b>verde</b> y presiona <b>Guardar</b>." +
+      (leidos.length ? "<br>📊 Leído del código de barras: " + leidos.join(", ") + "." : "") +
+      (cod === SIN_CODIGO ? "<br>🏷️ No se encontró etiqueta patrimonial: quedará como <b>SIN CÓDIGO</b>." : "") +
+      (existe ? "<br>⚠️ Este código ya está registrado (" + esc(existe.ubicacion) + "). Al guardar se actualizarán sus datos." : ""));
+  } else {
+    estadoIA("error", "⚠️ La IA no respondió: " + esc(errorIA) +
+      (leidos.length ? "<br>📊 Sí se leyó del código de barras: " + leidos.join(", ") + "." : "") +
+      "<br>Puedes completar los datos a mano.");
+  }
+}
+async function agregarFoto(archivo) {
+  try {
+    const dataUrl = await comprimir(archivo);
+    fotos[ranuraActiva] = dataUrl;
+    if (ranuraActiva === 0) fotoNueva = dataUrl;
+    pintarFotos();
+    analizarFotos();
+  } catch (e) { aviso(e.message, true); }
+}
+
+/* =====================================================
    REGISTRO
    ===================================================== */
 function buscarCodigo() {
@@ -402,10 +530,13 @@ function elegirEstado(e) {
   document.querySelectorAll(".estado").forEach(b => b.classList.toggle("sel", b.dataset.e === e));
 }
 function mostrarFoto(src) {
-  $("fotoCaja").innerHTML = src ? `<img src="${src}" alt="Foto del bien">` : `<span class="ico">📸</span><span>Toca aquí para tomar la foto</span>`;
+  fotos = [src || null, null, null];
+  pintarFotos();
 }
 async function cargarEnFormulario(b) {
-  editando = b; fotoNueva = null;
+  editando = b; fotoNueva = null; turnoIA++;
+  document.querySelectorAll(".auto").forEach(c => c.classList.remove("auto"));
+  estadoIA("");
   $("codigo").value = b.codigo_patrimonial;
   $("denominacion").value = b.denominacion || "";
   $("marca").value = b.marca || ""; $("modelo").value = b.modelo || "";
@@ -417,7 +548,6 @@ async function cargarEnFormulario(b) {
   elegirEstado(b.estado || "Bueno");
   $("btnGuardar").textContent = "✔ Guardar cambios";
   mostrarFoto(null);
-  $("fotoCaja").innerHTML = `<span class="ico">⏳</span><span>Cargando foto...</span>`;
   const foto = await traerFoto(b.codigo_patrimonial);
   if (editando === b) mostrarFoto(foto);
 }
@@ -425,8 +555,11 @@ function limpiar(mantenerUbicacion) {
   editando = null; fotoNueva = null;
   ["codigo","denominacion","marca","modelo","color","dimensiones","serie","cuenta","valorNeto","valorTasacion","observacion"].forEach(id => $(id).value = "");
   $("causal").value = "";
-  if (!mantenerUbicacion) $("ubicacion").value = leerLocal("inv_ubicacion") || "";
+  if (!mantenerUbicacion || !$("ubicacion").value.trim()) $("ubicacion").value = leerLocal("inv_ubicacion") || UBICACION_FIJA;
   elegirEstado("Bueno");
+  turnoIA++;
+  document.querySelectorAll(".auto").forEach(c => c.classList.remove("auto"));
+  estadoIA("");
   mostrarFoto(null);
   $("avisoCodigo").className = "aviso-codigo";
   $("btnGuardar").textContent = "✔ Guardar bien";
@@ -457,8 +590,15 @@ function comprimir(archivo) {
 }
 function numero(v) { return v === "" || v == null ? null : Number(v); }
 
+function siguienteSinCodigo() {
+  const usados = bienes.map(b => b.codigo_patrimonial).filter(c => c.startsWith(SIN_CODIGO + "-"))
+    .map(c => parseInt(c.split("-").pop(), 10)).filter(n => !isNaN(n));
+  return SIN_CODIGO + "-" + String((usados.length ? Math.max(...usados) : 0) + 1).padStart(3, "0");
+}
 async function guardar() {
-  const codigo = $("codigo").value.trim();
+  let codigo = $("codigo").value.trim();
+  if (!codigo || codigo.toUpperCase() === SIN_CODIGO || /^sin c[oó]digo$/i.test(codigo)) codigo = siguienteSinCodigo();
+  if (!$("serie").value.trim()) $("serie").value = SIN_SERIE;
   const datos = {
     codigo_patrimonial: codigo,
     denominacion: $("denominacion").value.trim(),
@@ -648,11 +788,14 @@ $("btnEscanearSerie").onclick = () => abrirLector("serie");
 $("btnCerrarLector").onclick = cerrarLector;
 $("btnBuscar").onclick = buscarCodigo;
 $("codigo").addEventListener("keydown", e => { if (e.key === "Enter") buscarCodigo(); });
-$("inputFoto").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try { fotoNueva = await comprimir(f); mostrarFoto(fotoNueva); } catch (err) { aviso(err.message, true); }
-  e.target.value = "";
-};
+$("fotos").addEventListener("click", e => {
+  const q = e.target.closest("[data-quitar]");
+  if (q) { e.stopPropagation(); const i = +q.dataset.quitar; fotos[i] = null; if (i === 0) fotoNueva = null; pintarFotos(); return; }
+  const r = e.target.closest(".ranura"); if (!r) return;
+  ranuraActiva = +r.dataset.i; $("inputFotoIA").click();
+});
+$("inputFotoIA").onchange = e => { const f = e.target.files[0]; if (f) agregarFoto(f); e.target.value = ""; };
+document.querySelectorAll("input,textarea").forEach(c => c.addEventListener("input", () => c.classList.remove("auto")));
 document.querySelectorAll(".estado").forEach(b => b.onclick = () => elegirEstado(b.dataset.e));
 $("btnGuardar").onclick = guardar;
 $("btnLimpiar").onclick = () => limpiar(true);
