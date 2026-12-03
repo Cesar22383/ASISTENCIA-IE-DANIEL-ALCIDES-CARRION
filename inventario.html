@@ -349,7 +349,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
         </div>
         <label>Serie</label>
         <div class="fila-codigo" style="margin-top:0">
-          <input id="serie" autocomplete="off" style="font-size:15px;font-weight:400;letter-spacing:0">
+          <input id="serie" autocomplete="off" style="font-size:15px;font-weight:400;letter-spacing:0" placeholder="Si no tiene, se le asigna su código DAC">
           <button class="btn-sec" id="btnEscanearSerie" title="Escanear el código de barras de la serie">📷</button>
         </div>
         <label>Estado de conservación *</label>
@@ -713,6 +713,7 @@ async function analizarFotos() {
 
   const llenados = [];
   if (datos) {
+    if (datos.codigo_patrimonial && /^\d{13}$/.test(String(datos.codigo_patrimonial).trim())) datos.codigo_patrimonial = null;   // EAN de tienda, no patrimonial
     if (datos.codigo_patrimonial && codigoVacio()) { $("codigo").value = String(datos.codigo_patrimonial).trim(); $("codigo").classList.add("auto"); llenados.push("código"); }
     [["denominacion","denominacion"],["marca","marca"],["modelo","modelo"],["color","color"],["dimensiones","dimensiones"],["serie","serie"]]
       .forEach(([k, id]) => { if (ponerAuto(id, datos[k])) llenados.push(id); });
@@ -729,7 +730,6 @@ async function analizarFotos() {
   }
   // Sin código / sin serie
   if (!$("marca").value.trim()) { $("marca").value = "SIN MARCA"; $("marca").classList.add("auto"); }
-  if (!$("serie").value.trim()) { $("serie").value = SIN_SERIE; $("serie").classList.add("auto"); }
 
   // ¿El código ya existe en el inventario?
   const cod = $("codigo").value.trim();
@@ -738,7 +738,7 @@ async function analizarFotos() {
   if (datos) {
     estadoIA("listo", "✅ Listo. Revisa los campos en <b>verde</b> y presiona <b>Guardar</b>." +
       (leidos.length ? "<br>📊 Leído del código de barras: " + leidos.join(", ") + "." : "") +
-      "<br>🏷️ Al guardar se le asignará su <b>código DAC</b> automáticamente." +
+      "<br>🏷️ Al guardar se le asignará su <b>código DAC</b> automáticamente" + (!$("serie").value.trim() ? " (también como <b>serie</b>, porque no tiene serie del fabricante)." : ".") +
       (existe ? "<br>⚠️ El código patrimonial " + esc(cod) + " ya está registrado como <b>" + esc(existe.codigo_dac) + "</b> (" + esc(existe.ubicacion) + "). Usa <b>Verificar</b> para abrirlo." : ""));
   } else {
     estadoIA("error", "⚠️ La IA no respondió: " + esc(errorIA) +
@@ -905,7 +905,6 @@ function ordenarBienes() {
 }
 async function guardar() {
   const codigo = $("codigo").value.trim();
-  if (!$("serie").value.trim()) $("serie").value = SIN_SERIE;
   const datos = {
     codigo_patrimonial: codigo || null,
     denominacion: $("denominacion").value.trim(),
