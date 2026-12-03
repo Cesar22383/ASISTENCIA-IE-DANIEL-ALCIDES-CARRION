@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Libros | I.E. Daniel Alcides Carrión</title>
+<link rel="icon" href="insignia.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --azul:#1f3a7a; --azul2:#2c4f9e; --rojo:#c0272d; --verde:#20a65a; --verde-osc:#11793c;
+  --fondo:#f5f7fb; --borde:#cfd6e4; --texto:#1d2433; --gris:#7a8293;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Roboto,Inter,Arial,sans-serif;background:var(--fondo);color:var(--texto);min-height:100vh}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+button{cursor:pointer}
+
+/* ---------- ACCESO ---------- */
+#acceso{position:fixed;inset:0;background:linear-gradient(135deg,var(--azul),var(--azul2));display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.caja-acceso{background:#fff;border-radius:18px;padding:32px 30px;width:100%;max-width:360px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.caja-acceso img{width:80px;height:112px;object-fit:contain;margin-bottom:10px}
+.caja-acceso h1{font-size:22px;color:var(--azul)}
+.caja-acceso p{color:var(--gris);font-size:14px;margin:4px 0 20px}
+.caja-acceso input{width:100%;padding:14px;border:2px solid var(--borde);border-radius:12px;font-size:22px;text-align:center;letter-spacing:8px}
+.caja-acceso input:focus{outline:none;border-color:var(--azul2)}
+.caja-acceso button{width:100%;margin-top:14px;padding:14px;background:var(--azul);color:#fff;border:none;border-radius:12px;font-weight:700;font-size:16px}
+#errorPin{color:var(--rojo);font-size:14px;margin-top:10px;min-height:20px}
+
+/* ---------- ESTRUCTURA ---------- */
+.app{display:flex;min-height:100vh}
+.lateral{width:240px;background:linear-gradient(180deg,var(--azul),var(--azul2));color:#fff;padding:22px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex-shrink:0}
+.marca{display:flex;gap:10px;align-items:center}
+.marca img{width:46px;height:64px;object-fit:contain;background:#fff;border-radius:8px;padding:2px}
+.marca b{font-size:17px;line-height:1.2}
+.franja{height:4px;background:linear-gradient(90deg,var(--rojo) 33%,#fff 33% 66%,var(--rojo) 66%);margin:16px 0 18px;border-radius:2px}
+.nav{display:block;width:100%;text-align:left;background:none;border:none;color:#fff;padding:12px 14px;border-radius:10px;font-size:15px;margin-bottom:6px;opacity:.8}
+.nav:hover{background:rgba(255,255,255,.1);opacity:1}
+.nav.activo{background:rgba(255,255,255,.2);opacity:1;font-weight:700}
+.usuario{margin-top:auto;font-size:13px;opacity:.9;border-top:1px solid rgba(255,255,255,.25);padding-top:12px}
+.usuario button{margin-top:8px;background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:5px 10px;font-size:12px}
+.principal{flex:1;padding:24px 28px;min-width:0}
+.cabecera{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.cabecera h2{font-size:23px;color:var(--azul)}
+.cabecera small{color:var(--gris);font-size:13px}
+.vista{display:none}.vista.activa{display:block}
+
+/* ---------- CONTROLES ---------- */
+.herramientas{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.buscador{flex:1;min-width:220px;position:relative}
+.buscador input{width:100%;background:#fff;border:2px solid var(--azul2);border-radius:10px;padding:11px 14px 11px 40px;font-size:15px}
+.buscador input:focus{outline:none;box-shadow:0 0 0 3px rgba(44,79,158,.2)}
+.buscador span{position:absolute;left:13px;top:50%;transform:translateY(-50%)}
+select{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:11px 12px;font-size:14px;color:#3a4255;min-width:150px}
+.btn-sec{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--azul);font-weight:600}
+.info{font-size:13px;color:var(--gris);margin-bottom:10px}
+
+/* ---------- TABLAS ---------- */
+.tabla-caja{background:#fff;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.05);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{background:#eef1f7;color:#3a4255;text-align:left;font-size:13px;padding:11px 14px;white-space:nowrap}
+td{padding:10px 14px;border-top:1px solid #eef0f5;font-size:14px;vertical-align:middle}
+tr:hover td{background:#fafbfd}
+.nombre{font-weight:700}
+.marcar{border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700;border:1.5px dashed #9aa5bd;background:#eef1f7;color:#3a4255}
+.marcar:hover{background:#e2e7f2;border-color:var(--azul2)}
+.entrego{border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700;border:1.5px solid var(--verde);background:#e3f6ea;color:var(--verde-osc)}
+.entrego:hover{background:#d3f0de}
+.detalle{display:block;font-size:12px;color:var(--gris);margin-top:3px}
+.vacio{text-align:center;color:var(--gris);padding:30px}
+.etiqueta{display:inline-block;font-size:12px;padding:3px 8px;border-radius:6px;font-weight:700}
+.e-Bueno{background:#e3f6ea;color:var(--verde-osc)}
+.e-Regular{background:#fff4d6;color:#8a6100}
+.e-Dañado{background:#fde8e8;color:var(--rojo)}
+
+/* ---------- REPORTES ---------- */
+.resumen{display:flex;gap:14px;margin:4px 0 16px;flex-wrap:wrap}
+.tarjeta{flex:1;min-width:160px;border-radius:12px;padding:14px 18px;color:#fff;display:flex;align-items:center;gap:14px}
+.tarjeta b{font-size:32px}
+.t-azul{background:var(--azul2)}.t-verde{background:var(--verde)}.t-rojo{background:var(--rojo)}
+.columnas{display:flex;gap:16px;align-items:flex-start}
+.columnas>div{flex:1;min-width:0}
+.titulo-col{font-weight:700;font-size:15px;margin-bottom:8px}
+.btn-pdf{background:var(--rojo);color:#fff;border:none;padding:11px 18px;border-radius:10px;font-weight:700;font-size:14px}
+.btn-pdf:hover{filter:brightness(1.1)}
+
+/* ---------- VENTANA ---------- */
+#fondoModal{position:fixed;inset:0;background:rgba(15,25,50,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#fondoModal.ver{display:flex}
+.modal{background:#fff;border-radius:16px;padding:22px 24px;width:100%;max-width:470px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.modal h3{font-size:19px;color:var(--azul)}
+.modal .sub{font-size:13px;color:var(--gris);margin:3px 0 4px}
+.lab{font-size:14px;font-weight:700;margin:14px 0 8px}
+.opciones{display:flex;gap:10px}
+.opcion{flex:1;padding:10px 0;border-radius:10px;border:1.5px solid var(--borde);background:#fff;font-size:14px}
+.opcion.sel{border-color:var(--verde);background:#e3f6ea;color:var(--verde-osc);font-weight:700}
+.opcion.sel.dan{border-color:var(--rojo);background:#fde8e8;color:var(--rojo)}
+textarea{width:100%;border:1.5px solid var(--borde);border-radius:10px;padding:10px;font-size:14px;height:70px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--azul2)}
+.fecha{font-size:13px;color:#5b6475;margin-top:12px;background:#f2f5fa;padding:8px 10px;border-radius:8px}
+.fila-btn{display:flex;gap:10px;margin-top:16px}
+.guardar{flex:2;background:var(--verde);color:#fff;border:none;padding:12px;border-radius:10px;font-weight:700;font-size:15px}
+.guardar:disabled{opacity:.6}
+.cancelar{flex:1;background:#fff;border:1.5px solid var(--gris);color:#3a4255;padding:12px;border-radius:10px;font-weight:700}
+.anular{width:100%;margin-top:10px;background:none;border:none;color:var(--rojo);font-weight:600;font-size:13px;text-decoration:underline}
+
+/* ---------- AVISOS ---------- */
+#aviso{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120px);background:#1d2433;color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;z-index:200;transition:transform .3s;max-width:90%}
+#aviso.ver{transform:translateX(-50%) translateY(0)}
+#aviso.error{background:var(--rojo)}
+#cargando{position:fixed;inset:0;background:rgba(245,247,251,.85);display:none;align-items:center;justify-content:center;z-index:90;font-weight:700;color:var(--azul);flex-direction:column;gap:12px}
+#cargando.ver{display:flex}
+.rueda{width:42px;height:42px;border:4px solid #d6ddeb;border-top-color:var(--azul);border-radius:50%;animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+/* ---------- CELULAR ---------- */
+@media (max-width:820px){
+  .app{flex-direction:column}
+  .lateral{width:100%;height:auto;position:sticky;top:0;z-index:20;padding:12px 14px;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px}
+  .marca img{width:34px;height:46px}
+  .marca b{font-size:15px}
+  .franja,.usuario{display:none}
+  .navs{display:flex;gap:6px;margin-left:auto}
+  .nav{margin:0;padding:8px 10px;font-size:13px;width:auto}
+  .principal{padding:14px}
+  .columnas{flex-direction:column}
+  .columnas>div{width:100%}
+  #tablaRegistro thead{display:none}
+  #tablaRegistro tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-top:1px solid #eef0f5}
+  #tablaRegistro td{border:none;padding:0}
+  #tablaRegistro td.c-num{display:none}
+  #tablaRegistro td.c-nom{grid-column:1 / 3}
+  #tablaRegistro td.c-gra{grid-column:1 / 3;color:var(--gris);font-size:12px;margin-top:-6px}
+  #tablaRegistro button{width:100%}
+  select{min-width:0;flex:1}
+  .buscador{flex-basis:100%}
+  .btn-sec{flex:0 0 auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ ACCESO CON PIN ============ -->
+<div id="acceso">
+  <div class="caja-acceso">
+    <img src="insignia.png" alt="Insignia">
+    <h1>Control de Libros</h1>
+    <p>I.E. Daniel Alcides Carrión · Santa Cruz</p>
+    <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off">
+    <button id="btnEntrar">Ingresar</button>
+    <div id="errorPin"></div>
+  </div>
+</div>
+
+<div class="app">
+  <aside class="lateral">
+    <div class="marca"><img src="insignia.png" alt=""><b>Control de<br>Libros</b></div>
+    <div class="franja"></div>
+    <div class="navs">
+      <button class="nav activo" data-vista="registro">📝 Registrar entrega</button>
+      <button class="nav" data-vista="reportes">📊 Reportes</button>
+    </div>
+    <div class="usuario">👤 <span id="nombreEncargado"></span><br>Encargado de libros<br>
+      <button id="btnSalir">Cerrar sesión</button></div>
+  </aside>
+
+  <main class="principal">
+
+    <!-- ============ REGISTRO ============ -->
+    <section class="vista activa" id="vista-registro">
+      <div class="cabecera">
+        <h2>Registrar entrega</h2>
+        <small id="hoy"></small>
+      </div>
+      <div class="herramientas">
+        <div class="buscador"><span>🔍</span><input id="buscar" type="search" placeholder="Buscar estudiante por nombre..." autocomplete="off"></div>
+        <select id="filtroGrado"></select>
+        <select id="filtroSeccion"></select>
+        <button class="btn-sec" id="btnActualizar" title="Volver a cargar los datos">🔄 Actualizar</button>
+      </div>
+      <div class="info" id="infoRegistro"></div>
+      <div class="tabla-caja">
+        <table id="tablaRegistro">
+          <thead><tr><th style="width:56px">N.°</th><th>Estudiante</th><th style="width:110px">Grado</th><th style="width:220px">📘 Comunicación</th><th style="width:220px">📗 Matemática</th></tr></thead>
+          <tbody id="cuerpoRegistro"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ REPORTES ============ -->
+    <section class="vista" id="vista-reportes">
+      <div class="cabecera">
+        <h2>Reportes</h2>
+        <button class="btn-pdf" id="btnPdf">📄 Descargar PDF</button>
+      </div>
+      <div class="herramientas">
+        <select id="repGrado"></select>
+        <select id="repSeccion"></select>
+        <select id="repArea">
+          <option value="Comunicación">Área: Comunicación</option>
+          <option value="Matemática">Área: Matemática</option>
+          <option value="Ambas">Ambas áreas</option>
+        </select>
+      </div>
+      <div class="resumen">
+        <div class="tarjeta t-azul"><b id="totEst">0</b>Estudiantes</div>
+        <div class="tarjeta t-verde"><b id="totSi">0</b>Entregaron</div>
+        <div class="tarjeta t-rojo"><b id="totNo">0</b>No entregaron</div>
+      </div>
+      <div class="columnas">
+        <div>
+          <div class="titulo-col" style="color:var(--verde-osc)">✅ Entregaron (<span id="nSi">0</span>)</div>
+          <div class="tabla-caja"><table><thead id="cabSi"></thead><tbody id="cuerpoSi"></tbody></table></div>
+        </div>
+        <div>
+          <div class="titulo-col" style="color:var(--rojo)">❌ No entregaron (<span id="nNo">0</span>)</div>
+          <div class="tabla-caja"><table><thead id="cabNo"></thead><tbody id="cuerpoNo"></tbody></table></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ VENTANA DE ENTREGA ============ -->
+<div id="fondoModal">
+  <div class="modal">
+    <h3 id="mTitulo"></h3>
+    <div class="sub" id="mEstudiante"></div>
+    <div class="lab">Estado del libro</div>
+    <div class="opciones">
+      <button class="opcion" data-estado="Bueno">😀 Bueno</button>
+      <button class="opcion" data-estado="Regular">😐 Regular</button>
+      <button class="opcion" data-estado="Dañado">⚠️ Dañado</button>
+    </div>
+    <div class="lab">Observación (opcional)</div>
+    <textarea id="mObs" maxlength="200" placeholder="Ejemplo: tapa doblada, le faltan páginas..."></textarea>
+    <div class="fecha" id="mFecha"></div>
+    <div class="fila-btn">
+      <button class="guardar" id="mGuardar">✔ Guardar entrega</button>
+      <button class="cancelar" id="mCancelar">Cancelar</button>
+    </div>
+    <button class="anular" id="mAnular">🗑 Anular esta entrega (me equivoqué)</button>
+  </div>
+</div>
+
+<div id="cargando"><div class="rueda"></div><span>Cargando datos...</span></div>
+<div id="aviso"></div>
+
+<script>
+/* =====================================================
+   CONFIGURACIÓN  (puedes cambiar el PIN y el nombre)
+   ===================================================== */
+const SUPABASE_URL = "https://glgmttpaqheuvqplbjrl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_MX3PWni7cZ3hF7JqtFXb9A_Ee0iwIIb";
+const PIN_ACCESO = "2026";
+const ENCARGADO = "Julio";
+const COLEGIO = "I.E. DANIEL ALCIDES CARRIÓN – SANTA CRUZ";
+
+const GRADOS = ["Primero", "Segundo", "Tercero", "Cuarto", "Quinto"];
+const GRADO_CORTO = { Primero: "1.°", Segundo: "2.°", Tercero: "3.°", Cuarto: "4.°", Quinto: "5.°" };
+const AREAS = ["Comunicación", "Matemática"];
+
+/* =====================================================
+   DATOS EN MEMORIA
+   ===================================================== */
+let estudiantes = [];          // {dni, nombre, grado, seccion, orden}
+let entregas = new Map();      // clave "dni|area" -> registro
+let actual = null;             // {est, area, registro}
+let estadoElegido = null;
+
+const $ = id => document.getElementById(id);
+
+/* =====================================================
+   UTILIDADES
+   ===================================================== */
+function cabeceras(extra) {
+  return Object.assign({
+    "apikey": SUPABASE_KEY,
+    "Authorization": "Bearer " + SUPABASE_KEY,
+    "Content-Type": "application/json"
+  }, extra || {});
+}
+function normalizar(t) {
+  return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+function esc(t) {
+  return String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function gradoTexto(e) { return (GRADO_CORTO[e.grado] || e.grado) + " " + (e.seccion || ""); }
+function fechaCorta(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit" });
+}
+function fechaLarga(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  return d.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" }) +
+    " · " + d.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+}
+function avisar(texto, error) {
+  const a = $("aviso");
+  a.textContent = texto;
+  a.className = error ? "ver error" : "ver";
+  clearTimeout(a._t);
+  a._t = setTimeout(() => a.className = error ? "error" : "", error ? 6000 : 2500);
+}
+function cargando(si) { $("cargando").classList.toggle("ver", si); }
+function ordenar(a, b) {
+  return GRADOS.indexOf(a.grado) - GRADOS.indexOf(b.grado) ||
+    String(a.seccion).localeCompare(String(b.seccion)) ||
+    (Number(a.orden || 0) - Number(b.orden || 0)) ||
+    String(a.nombre).localeCompare(String(b.nombre));
+}
+async function revisarError(resp) {
+  const t = await resp.text();
+  if (t.includes("PGRST205") || t.includes("entrega_libros")) {
+    throw new Error("La tabla ENTREGA_LIBROS todavía no existe en Supabase. Ejecuta primero el script crear_tabla_entrega_libros.sql.");
+  }
+  throw new Error("Error " + resp.status + ": " + t.slice(0, 160));
+}
+
+/* Lee todas las filas de una tabla (por bloques de 1000) */
+async function leerTodo(ruta) {
+  const filas = [];
+  const bloque = 1000;
+  for (let desde = 0; ; desde += bloque) {
+    const resp = await fetch(SUPABASE_URL + "/rest/v1/" + ruta, {
+      headers: cabeceras({ "Range-Unit": "items", "Range": desde + "-" + (desde + bloque - 1) })
+    });
+    if (!resp.ok) await revisarError(resp);
+    const datos = await resp.json();
+    filas.push(...datos);
+    if (datos.length < bloque) break;
+  }
+  return filas;
+}
+
+/* =====================================================
+   CARGA DE DATOS
+   ===================================================== */
+async function cargarDatos() {
+  cargando(true);
+  try {
+    const [est, ent] = await Promise.all([
+      leerTodo("estudiantes?select=dni,nombre,grado,seccion,orden"),
+      leerTodo("entrega_libros?select=*")
+    ]);
+    estudiantes = est.filter(e => e.dni).sort(ordenar);
+    entregas = new Map();
+    ent.forEach(r => entregas.set(r.dni + "|" + r.area, r));
+    llenarFiltros();
+    pintarRegistro();
+    pintarReporte();
+  } catch (err) {
+    console.error(err);
+    avisar(err.message || "No se pudo conectar con Supabase. Revisa tu internet.", true);
+  } finally {
+    cargando(false);
+  }
+}
+
+function seccionesDe(grado) {
+  const s = new Set(estudiantes.filter(e => !grado || e.grado === grado).map(e => e.seccion));
+  return [...s].filter(Boolean).sort();
+}
+function llenarSelect(sel, opciones, textoTodos, mantener) {
+  const previo = sel.value;
+  sel.innerHTML = (textoTodos ? `<option value="">${textoTodos}</option>` : "") +
+    opciones.map(o => `<option value="${esc(o.v)}">${esc(o.t)}</option>`).join("");
+  if (mantener && [...sel.options].some(o => o.value === previo)) sel.value = previo;
+}
+function llenarFiltros() {
+  const grados = GRADOS.filter(g => estudiantes.some(e => e.grado === g)).map(g => ({ v: g, t: g }));
+  llenarSelect($("filtroGrado"), grados.map(g => ({ v: g.v, t: "Grado: " + g.t })), "Grado: Todos", true);
+  llenarSelect($("repGrado"), grados.map(g => ({ v: g.v, t: "Grado: " + g.t })), "Grado: Todos", true);
+  llenarSelect($("filtroSeccion"), seccionesDe($("filtroGrado").value).map(s => ({ v: s, t: "Sección: " + s })), "Sección: Todas", true);
+  llenarSelect($("repSeccion"), seccionesDe($("repGrado").value).map(s => ({ v: s, t: "Sección: " + s })), "Sección: Todas", true);
+}
+
+/* =====================================================
+   PANTALLA DE REGISTRO
+   ===================================================== */
+function botonArea(e, area) {
+  const r = entregas.get(e.dni + "|" + area);
+  if (r) {
+    const obs = r.observacion ? " · 📝" : "";
+    return `<button class="entrego" data-dni="${esc(e.dni)}" data-area="${area}" title="${esc(r.observacion || "")}">✅ Entregó</button>
+            <span class="detalle">${fechaCorta(r.fecha)} · ${esc(r.estado_libro)}${obs}</span>`;
+  }
+  return `<button class="marcar" data-dni="${esc(e.dni)}" data-area="${area}">${area === "Comunicación" ? "📘" : "📗"} Marcar entrega</button>`;
+}
+
+function pintarRegistro() {
+  const texto = normalizar($("buscar").value);
+  const grado = $("filtroGrado").value;
+  const seccion = $("filtroSeccion").value;
+  const palabras = texto.split(/\s+/).filter(Boolean);
+
+  const lista = estudiantes.filter(e =>
+    (!grado || e.grado === grado) &&
+    (!seccion || e.seccion === seccion) &&
+    palabras.every(p => normalizar(e.nombre).includes(p))
+  );
+
+  const MAX = 300;
+  const visibles = lista.slice(0, MAX);
+  $("cuerpoRegistro").innerHTML = visibles.length ? visibles.map((e, i) => `
+    <tr>
+      <td class="c-num">${i + 1}</td>
+      <td class="c-nom"><span class="nombre">${esc(e.nombre)}</span></td>
+      <td class="c-gra">${esc(gradoTexto(e))}</td>
+      <td>${botonArea(e, "Comunicación")}</td>
+      <td>${botonArea(e, "Matemática")}</td>
+    </tr>`).join("")
+    : `<tr><td colspan="5" class="vacio">No se encontró ningún estudiante con ese nombre.</td></tr>`;
+
+  $("infoRegistro").textContent = lista.length > MAX
+    ? `Mostrando ${MAX} de ${lista.length} estudiantes. Escribe un nombre o elige grado y sección para ver menos.`
+    : `${lista.length} estudiante(s)`;
+}
+
+/* =====================================================
+   VENTANA DE ENTREGA
+   ===================================================== */
+function abrirVentana(dni, area) {
+  const est = estudiantes.find(e => String(e.dni) === String(dni));
+  if (!est) return;
+  const registro = entregas.get(est.dni + "|" + area) || null;
+  actual = { est, area, registro };
+
+  $("mTitulo").textContent = (area === "Comunicación" ? "📘" : "📗") + " Devolución – " + area;
+  $("mEstudiante").textContent = est.nombre + " · " + gradoTexto(est);
+  $("mObs").value = registro ? (registro.observacion || "") : "";
+  $("mFecha").textContent = registro
+    ? "🕒 Registrado el " + fechaLarga(registro.fecha)
+    : "🕒 Fecha: " + fechaLarga() + " (automática)";
+  $("mGuardar").textContent = registro ? "✔ Guardar cambios" : "✔ Guardar entrega";
+  $("mAnular").style.display = registro ? "block" : "none";
+  elegirEstado(registro ? registro.estado_libro : "Bueno");
+  $("fondoModal").classList.add("ver");
+}
+function cerrarVentana() { $("fondoModal").classList.remove("ver"); actual = null; }
+function elegirEstado(estado) {
+  estadoElegido = estado;
+  document.querySelectorAll(".opcion").forEach(b => {
+    b.classList.toggle("sel", b.dataset.estado === estado);
+    b.classList.toggle("dan", b.dataset.estado === "Dañado");
+  });
+}
+
+async function guardarEntrega() {
+  if (!actual || !estadoElegido) return;
+  const btn = $("mGuardar");
+  btn.disabled = true;
+  try {
+    const datos = {
+      dni: String(actual.est.dni),
+      area: actual.area,
+      estado_libro: estadoElegido,
+      observacion: $("mObs").value.trim() || null,
+      registrado_por: ENCARGADO
+    };
+    const resp = await fetch(SUPABASE_URL + "/rest/v1/entrega_libros?on_conflict=dni,area", {
+      method: "POST",
+      headers: cabeceras({ "Prefer": "resolution=merge-duplicates,return=representation" }),
+      body: JSON.stringify(datos)
+    });
+    if (!resp.ok) await revisarError(resp);
+    const [guardado] = await resp.json();
+    entregas.set(guardado.dni + "|" + guardado.area, guardado);
+    avisar("✅ Entrega de " + actual.area + " guardada: " + actual.est.nombre);
+    cerrarVentana();
+    pintarRegistro();
+    pintarReporte();
+  } catch (err) {
+    avisar(err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function anularEntrega() {
+  if (!actual || !actual.registro) return;
+  if (!confirm("¿Seguro que quieres anular la entrega de " + actual.area + " de " + actual.est.nombre + "?")) return;
+  try {
+    const url = SUPABASE_URL + "/rest/v1/entrega_libros?dni=eq." + encodeURIComponent(actual.est.dni) +
+      "&area=eq." + encodeURIComponent(actual.area);
+    const resp = await fetch(url, { method: "DELETE", headers: cabeceras() });
+    if (!resp.ok) await revisarError(resp);
+    entregas.delete(actual.est.dni + "|" + actual.area);
+    avisar("Entrega anulada.");
+    cerrarVentana();
+    pintarRegistro();
+    pintarReporte();
+  } catch (err) {
+    avisar(err.message, true);
+  }
+}
+
+/* =====================================================
+   REPORTES
+   ===================================================== */
+function calcularReporte() {
+  const grado = $("repGrado").value;
+  const seccion = $("repSeccion").value;
+  const area = $("repArea").value;
+  const lista = estudiantes.filter(e => (!grado || e.grado === grado) && (!seccion || e.seccion === seccion));
+  const areas = area === "Ambas" ? AREAS : [area];
+  const si = [], no = [];
+  lista.forEach(e => {
+    const regs = areas.map(a => entregas.get(e.dni + "|" + a));
+    if (regs.every(Boolean)) si.push({ e, regs });
+    else no.push({ e, faltan: areas.filter((a, i) => !regs[i]) });
+  });
+  return { grado, seccion, area, lista, si, no };
+}
+
+function pintarReporte() {
+  const r = calcularReporte();
+  const verGrado = !r.grado || !r.seccion;   // mostrar columna grado si hay varios salones
+  $("totEst").textContent = r.lista.length;
+  $("totSi").textContent = r.si.length;
+  $("totNo").textContent = r.no.length;
+  $("nSi").textContent = r.si.length;
+  $("nNo").textContent = r.no.length;
+
+  if (r.area === "Ambas") {
+    $("cabSi").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Comunicación</th><th>Matemática</th></tr>`;
+    $("cuerpoSi").innerHTML = r.si.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}
+      ${x.regs.map(g => `<td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span></td>`).join("")}</tr>`).join("");
+    $("cabNo").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Falta</th></tr>`;
+    $("cuerpoNo").innerHTML = r.no.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}<td>${x.faltan.join(" y ")}</td></tr>`).join("");
+  } else {
+    $("cabSi").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Fecha</th><th>Estado</th></tr>`;
+    $("cuerpoSi").innerHTML = r.si.map((x, i) => {
+      const g = x.regs[0];
+      return `<tr title="${esc(g.observacion || "")}"><td>${i + 1}</td><td>${esc(x.e.nombre)}${g.observacion ? " 📝" : ""}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}
+        <td>${fechaCorta(g.fecha)}</td><td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span></td></tr>`;
+    }).join("");
+    $("cabNo").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}</tr>`;
+    $("cuerpoNo").innerHTML = r.no.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}</tr>`).join("");
+  }
+  if (!r.si.length) $("cuerpoSi").innerHTML = `<tr><td colspan="6" class="vacio">Nadie todavía.</td></tr>`;
+  if (!r.no.length) $("cuerpoNo").innerHTML = `<tr><td colspan="6" class="vacio">🎉 Todos entregaron.</td></tr>`;
+}
+
+/* =====================================================
+   PDF
+   ===================================================== */
+async function insigniaBase64() {
+  try {
+    const resp = await fetch("insignia.png");
+    const blob = await resp.blob();
+    return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+  } catch (e) { return null; }
+}
+
+async function descargarPdf() {
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    avisar("No cargó la herramienta de PDF. Revisa tu internet y recarga la página.", true);
+    return;
+  }
+  const r = calcularReporte();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const ancho = doc.internal.pageSize.getWidth();
+  const verGrado = !r.grado || !r.seccion;
+  const azul = [31, 58, 122];
+
+  const logo = await insigniaBase64();
+  if (logo) { try { doc.addImage(logo, "PNG", 14, 10, 16, 22); } catch (e) {} }
+
+  doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(...azul);
+  doc.text(COLEGIO, ancho / 2, 16, { align: "center" });
+  doc.setFontSize(11.5);
+  doc.text("REPORTE DE DEVOLUCIÓN DE LIBROS", ancho / 2, 23, { align: "center" });
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(40);
+  const areaTxt = r.area === "Ambas" ? "Comunicación y Matemática" : r.area;
+  doc.text(`Área: ${areaTxt}    Grado: ${r.grado || "Todos"}    Sección: ${r.seccion || "Todas"}`, ancho / 2, 29, { align: "center" });
+  doc.setFontSize(9); doc.setTextColor(110);
+  doc.text("Emitido: " + fechaLarga() + "    Responsable: " + ENCARGADO, ancho / 2, 34, { align: "center" });
+
+  doc.setDrawColor(192, 39, 45); doc.setLineWidth(0.8); doc.line(14, 37, ancho - 14, 37);
+
+  doc.setFontSize(10.5); doc.setTextColor(40); doc.setFont("helvetica", "bold");
+  doc.text(`Total de estudiantes: ${r.lista.length}     Entregaron: ${r.si.length}     No entregaron: ${r.no.length}`, 14, 44);
+
+  let y = 50;
+  doc.setTextColor(17, 121, 60); doc.text(`ENTREGARON (${r.si.length})`, 14, y);
+  let cab, filas;
+  if (r.area === "Ambas") {
+    cab = ["N.°", "Estudiante", ...(verGrado ? ["Grado"] : []), "Comunicación", "Matemática"];
+    filas = r.si.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : []), x.regs[0].estado_libro, x.regs[1].estado_libro]);
+  } else {
+    cab = ["N.°", "Estudiante", ...(verGrado ? ["Grado"] : []), "Fecha", "Estado", "Observación"];
+    filas = r.si.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : []), fechaCorta(x.regs[0].fecha), x.regs[0].estado_libro, x.regs[0].observacion || ""]);
+  }
+  doc.autoTable({
+    startY: y + 2, head: [cab], body: filas.length ? filas : [["", "Nadie todavía"]],
+    theme: "grid", styles: { fontSize: 9, cellPadding: 1.6 },
+    headStyles: { fillColor: [32, 166, 90] }, columnStyles: { 0: { cellWidth: 11, halign: "center" } }
+  });
+
+  y = doc.lastAutoTable.finalY + 9;
+  if (y > 260) { doc.addPage(); y = 20; }
+  doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.setTextColor(192, 39, 45);
+  doc.text(`NO ENTREGARON (${r.no.length})`, 14, y);
+  if (r.area === "Ambas") {
+    cab = ["N.°", "Estudiante", ...(verGrado ? ["Grado"] : []), "Falta"];
+    filas = r.no.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : []), x.faltan.join(" y ")]);
+  } else {
+    cab = ["N.°", "Estudiante", ...(verGrado ? ["Grado"] : [])];
+    filas = r.no.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : [])]);
+  }
+  doc.autoTable({
+    startY: y + 2, head: [cab], body: filas.length ? filas : [["", "Todos entregaron"]],
+    theme: "grid", styles: { fontSize: 9, cellPadding: 1.6 },
+    headStyles: { fillColor: [192, 39, 45] }, columnStyles: { 0: { cellWidth: 11, halign: "center" } }
+  });
+
+  // Firma
+  y = doc.lastAutoTable.finalY + 28;
+  if (y > 280) { doc.addPage(); y = 40; }
+  doc.setDrawColor(80); doc.setLineWidth(0.3);
+  doc.line(ancho / 2 - 35, y, ancho / 2 + 35, y);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(60);
+  doc.text(ENCARGADO + " – Encargado de libros", ancho / 2, y + 5, { align: "center" });
+
+  // Numeración de páginas
+  const paginas = doc.getNumberOfPages();
+  for (let p = 1; p <= paginas; p++) {
+    doc.setPage(p); doc.setFontSize(8); doc.setTextColor(140);
+    doc.text(`Página ${p} de ${paginas}`, ancho - 14, 290, { align: "right" });
+  }
+
+  const nombre = ["Libros", r.area === "Ambas" ? "Ambas" : r.area, r.grado || "Todos", r.seccion || ""]
+    .filter(Boolean).join("_").normalize("NFD").replace(/[̀-ͯ]/g, "");
+  doc.save(nombre + ".pdf");
+}
+
+/* =====================================================
+   ACCESO
+   ===================================================== */
+function sesionActiva() { try { return sessionStorage.getItem("libros_ok") === "1"; } catch (e) { return false; } }
+function entrar() {
+  if ($("pin").value === PIN_ACCESO) {
+    try { sessionStorage.setItem("libros_ok", "1"); } catch (e) {}
+    $("acceso").style.display = "none";
+    cargarDatos();
+  } else {
+    $("errorPin").textContent = "PIN incorrecto. Inténtalo otra vez.";
+    $("pin").value = ""; $("pin").focus();
+  }
+}
+
+/* =====================================================
+   EVENTOS
+   ===================================================== */
+$("btnEntrar").onclick = entrar;
+$("pin").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
+$("btnSalir").onclick = () => { try { sessionStorage.removeItem("libros_ok"); } catch (e) {} location.reload(); };
+$("nombreEncargado").textContent = ENCARGADO;
+$("hoy").textContent = new Date().toLocaleDateString("es-PE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+
+document.querySelectorAll(".nav").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".nav").forEach(x => x.classList.toggle("activo", x === b));
+  document.querySelectorAll(".vista").forEach(v => v.classList.toggle("activa", v.id === "vista-" + b.dataset.vista));
+  if (b.dataset.vista === "reportes") pintarReporte();
+});
+
+$("buscar").addEventListener("input", pintarRegistro);
+$("filtroGrado").onchange = () => {
+  llenarSelect($("filtroSeccion"), seccionesDe($("filtroGrado").value).map(s => ({ v: s, t: "Sección: " + s })), "Sección: Todas", true);
+  pintarRegistro();
+};
+$("filtroSeccion").onchange = pintarRegistro;
+$("btnActualizar").onclick = cargarDatos;
+
+$("repGrado").onchange = () => {
+  llenarSelect($("repSeccion"), seccionesDe($("repGrado").value).map(s => ({ v: s, t: "Sección: " + s })), "Sección: Todas", true);
+  pintarReporte();
+};
+$("repSeccion").onchange = pintarReporte;
+$("repArea").onchange = pintarReporte;
+$("btnPdf").onclick = descargarPdf;
+
+$("cuerpoRegistro").addEventListener("click", e => {
+  const b = e.target.closest("button[data-dni]");
+  if (b) abrirVentana(b.dataset.dni, b.dataset.area);
+});
+document.querySelectorAll(".opcion").forEach(b => b.onclick = () => elegirEstado(b.dataset.estado));
+$("mGuardar").onclick = guardarEntrega;
+$("mCancelar").onclick = cerrarVentana;
+$("mAnular").onclick = anularEntrega;
+$("fondoModal").addEventListener("click", e => { if (e.target.id === "fondoModal") cerrarVentana(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarVentana(); });
+
+/* Inicio */
+if (sesionActiva()) { $("acceso").style.display = "none"; cargarDatos(); }
+else $("pin").focus();
+</script>
+</body>
+</html>
