@@ -98,7 +98,11 @@ tr:hover td{background:#fafbfd}
 .opcion.sel.dan{border-color:var(--rojo);background:#fde8e8;color:var(--rojo)}
 textarea{width:100%;border:1.5px solid var(--borde);border-radius:10px;padding:10px;font-size:14px;height:70px;resize:vertical}
 textarea:focus{outline:none;border-color:var(--azul2)}
-.fecha{font-size:13px;color:#5b6475;margin-top:12px;background:#f2f5fa;padding:8px 10px;border-radius:8px}
+.fecha-fila{display:flex;gap:10px}
+.fecha-fila input{flex:1;border:1.5px solid var(--borde);border-radius:10px;padding:10px;font-size:14px;color:var(--texto)}
+.fecha-fila input:focus{outline:none;border-color:var(--azul2)}
+.btn-ahora{background:#eef1f7;border:1.5px solid var(--borde);border-radius:10px;padding:0 12px;font-size:13px;font-weight:600;color:var(--azul)}
+.fecha-nota{font-size:12px;color:var(--gris);margin-top:5px}
 .fila-btn{display:flex;gap:10px;margin-top:16px}
 .guardar{flex:2;background:var(--verde);color:#fff;border:none;padding:12px;border-radius:10px;font-weight:700;font-size:15px}
 .guardar:disabled{opacity:.6}
@@ -235,7 +239,13 @@ textarea:focus{outline:none;border-color:var(--azul2)}
     </div>
     <div class="lab">Observación (opcional)</div>
     <textarea id="mObs" maxlength="200" placeholder="Ejemplo: tapa doblada, le faltan páginas..."></textarea>
-    <div class="fecha" id="mFecha"></div>
+    <div class="lab">🕒 Fecha y hora de entrega</div>
+    <div class="fecha-fila">
+      <input type="date" id="mDia">
+      <input type="time" id="mHora">
+      <button type="button" class="btn-ahora" id="mAhora">Ahora</button>
+    </div>
+    <div class="fecha-nota" id="mFechaNota"></div>
     <div class="fila-btn">
       <button class="guardar" id="mGuardar">✔ Guardar entrega</button>
       <button class="cancelar" id="mCancelar">Cancelar</button>
@@ -291,6 +301,26 @@ function gradoTexto(e) { return (GRADO_CORTO[e.grado] || e.grado) + " " + (e.sec
 function fechaCorta(iso) {
   const d = new Date(iso);
   return d.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit" });
+}
+function horaTexto(iso) {
+  return new Date(iso).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+}
+function fechaHora(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" }) + " " + horaTexto(iso);
+}
+function dos(n) { return String(n).padStart(2, "0"); }
+function ponerFechaEnVentana(iso) {
+  const d = iso ? new Date(iso) : new Date();
+  $("mDia").value = d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate());
+  $("mHora").value = dos(d.getHours()) + ":" + dos(d.getMinutes());
+}
+function leerFechaDeVentana() {
+  if (!$("mDia").value || !$("mHora").value) throw new Error("Escribe la fecha y la hora de entrega.");
+  const d = new Date($("mDia").value + "T" + $("mHora").value + ":00");
+  if (isNaN(d)) throw new Error("La fecha u hora no es válida.");
+  if (d.getTime() > Date.now() + 5 * 60000) throw new Error("La fecha de entrega no puede ser futura.");
+  return d.toISOString();
 }
 function fechaLarga(iso) {
   const d = iso ? new Date(iso) : new Date();
@@ -385,7 +415,7 @@ function botonArea(e, area) {
   if (r) {
     const obs = r.observacion ? " · 📝" : "";
     return `<button class="entrego" data-dni="${esc(e.dni)}" data-area="${area}" title="${esc(r.observacion || "")}">✅ Entregó</button>
-            <span class="detalle">${fechaCorta(r.fecha)} · ${esc(r.estado_libro)}${obs}</span>`;
+            <span class="detalle">${fechaCorta(r.fecha)} ${horaTexto(r.fecha)} · ${esc(r.estado_libro)}${obs}</span>`;
   }
   return `<button class="marcar" data-dni="${esc(e.dni)}" data-area="${area}">${area === "Comunicación" ? "📘" : "📗"} Marcar entrega</button>`;
 }
@@ -431,9 +461,11 @@ function abrirVentana(dni, area) {
   $("mTitulo").textContent = (area === "Comunicación" ? "📘" : "📗") + " Devolución – " + area;
   $("mEstudiante").textContent = est.nombre + " · " + gradoTexto(est);
   $("mObs").value = registro ? (registro.observacion || "") : "";
-  $("mFecha").textContent = registro
-    ? "🕒 Registrado el " + fechaLarga(registro.fecha)
-    : "🕒 Fecha: " + fechaLarga() + " (automática)";
+  ponerFechaEnVentana(registro ? registro.fecha : null);
+  $("mDia").max = new Date().toISOString().slice(0, 10);
+  $("mFechaNota").textContent = registro
+    ? "Puedes corregir la fecha y la hora si te equivocaste."
+    : "Viene con la fecha y hora de ahora. Cámbiala si la entrega fue otro día (como dice el acta).";
   $("mGuardar").textContent = registro ? "✔ Guardar cambios" : "✔ Guardar entrega";
   $("mAnular").style.display = registro ? "block" : "none";
   elegirEstado(registro ? registro.estado_libro : "Bueno");
@@ -458,6 +490,7 @@ async function guardarEntrega() {
       area: actual.area,
       estado_libro: estadoElegido,
       observacion: $("mObs").value.trim() || null,
+      fecha: leerFechaDeVentana(),
       registrado_por: ENCARGADO
     };
     const resp = await fetch(SUPABASE_URL + "/rest/v1/entrega_libros?on_conflict=dni,area", {
@@ -527,15 +560,15 @@ function pintarReporte() {
   if (r.area === "Ambas") {
     $("cabSi").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Comunicación</th><th>Matemática</th></tr>`;
     $("cuerpoSi").innerHTML = r.si.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}
-      ${x.regs.map(g => `<td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span></td>`).join("")}</tr>`).join("");
+      ${x.regs.map(g => `<td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span><span class="detalle">${fechaHora(g.fecha)}</span></td>`).join("")}</tr>`).join("");
     $("cabNo").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Falta</th></tr>`;
     $("cuerpoNo").innerHTML = r.no.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}<td>${x.faltan.join(" y ")}</td></tr>`).join("");
   } else {
-    $("cabSi").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Fecha</th><th>Estado</th></tr>`;
+    $("cabSi").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Fecha y hora</th><th>Estado</th></tr>`;
     $("cuerpoSi").innerHTML = r.si.map((x, i) => {
       const g = x.regs[0];
       return `<tr title="${esc(g.observacion || "")}"><td>${i + 1}</td><td>${esc(x.e.nombre)}${g.observacion ? " 📝" : ""}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}
-        <td>${fechaCorta(g.fecha)}</td><td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span></td></tr>`;
+        <td style="white-space:nowrap">${fechaHora(g.fecha)}</td><td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span></td></tr>`;
     }).join("");
     $("cabNo").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}</tr>`;
     $("cuerpoNo").innerHTML = r.no.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}</tr>`).join("");
@@ -590,10 +623,10 @@ async function descargarPdf() {
   let cab, filas;
   if (r.area === "Ambas") {
     cab = ["N.°", "Estudiante", ...(verGrado ? ["Grado"] : []), "Comunicación", "Matemática"];
-    filas = r.si.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : []), x.regs[0].estado_libro, x.regs[1].estado_libro]);
+    filas = r.si.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : []), x.regs[0].estado_libro + "\n" + fechaHora(x.regs[0].fecha), x.regs[1].estado_libro + "\n" + fechaHora(x.regs[1].fecha)]);
   } else {
-    cab = ["N.°", "Estudiante", ...(verGrado ? ["Grado"] : []), "Fecha", "Estado", "Observación"];
-    filas = r.si.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : []), fechaCorta(x.regs[0].fecha), x.regs[0].estado_libro, x.regs[0].observacion || ""]);
+    cab = ["N.°", "Estudiante", ...(verGrado ? ["Grado"] : []), "Fecha y hora", "Estado", "Observación"];
+    filas = r.si.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : []), fechaHora(x.regs[0].fecha), x.regs[0].estado_libro, x.regs[0].observacion || ""]);
   }
   doc.autoTable({
     startY: y + 2, head: [cab], body: filas.length ? filas : [["", "Nadie todavía"]],
@@ -692,6 +725,7 @@ document.querySelectorAll(".opcion").forEach(b => b.onclick = () => elegirEstado
 $("mGuardar").onclick = guardarEntrega;
 $("mCancelar").onclick = cerrarVentana;
 $("mAnular").onclick = anularEntrega;
+$("mAhora").onclick = () => ponerFechaEnVentana(null);
 $("fondoModal").addEventListener("click", e => { if (e.target.id === "fondoModal") cerrarVentana(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarVentana(); });
 
