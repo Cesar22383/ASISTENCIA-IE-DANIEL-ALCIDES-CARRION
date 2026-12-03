@@ -60,7 +60,7 @@ select{background:#fff;border:1px solid var(--borde);border-radius:10px;padding:
 .info{font-size:13px;color:var(--gris);margin-bottom:10px}
 
 /* ---------- TABLAS ---------- */
-.tabla-caja{background:#fff;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.05);overflow:hidden}
+.tabla-caja{background:#fff;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.05);overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 th{background:#eef1f7;color:#3a4255;text-align:left;font-size:13px;padding:11px 14px;white-space:nowrap}
 td{padding:10px 14px;border-top:1px solid #eef0f5;font-size:14px;vertical-align:middle}
@@ -85,6 +85,13 @@ tr:hover td{background:#fafbfd}
 .columnas{display:flex;gap:16px;align-items:flex-start}
 .columnas>div{flex:1;min-width:0}
 .titulo-col{font-weight:700;font-size:15px;margin-bottom:8px}
+.chips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{background:#fff;border:1.5px solid var(--borde);border-radius:20px;padding:8px 16px;font-size:14px;font-weight:600;color:#3a4255}
+.chip.activo{background:var(--azul);border-color:var(--azul);color:#fff}
+.sit{display:inline-block;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:8px;white-space:nowrap}
+.sit-si{background:#e3f6ea;color:var(--verde-osc)}
+.sit-no{background:#fde8e8;color:var(--rojo)}
+tr.falta td{background:#fffafa}
 .btn-pdf{background:var(--rojo);color:#fff;border:none;padding:11px 18px;border-radius:10px;font-weight:700;font-size:14px}
 .btn-pdf:hover{filter:brightness(1.1)}
 
@@ -215,16 +222,12 @@ textarea:focus{outline:none;border-color:var(--azul2)}
         <div class="tarjeta t-verde"><b id="totSi">0</b>Entregaron</div>
         <div class="tarjeta t-rojo"><b id="totNo">0</b>No entregaron</div>
       </div>
-      <div class="columnas">
-        <div>
-          <div class="titulo-col" style="color:var(--verde-osc)">✅ Entregaron (<span id="nSi">0</span>)</div>
-          <div class="tabla-caja"><table><thead id="cabSi"></thead><tbody id="cuerpoSi"></tbody></table></div>
-        </div>
-        <div>
-          <div class="titulo-col" style="color:var(--rojo)">❌ No entregaron (<span id="nNo">0</span>)</div>
-          <div class="tabla-caja"><table><thead id="cabNo"></thead><tbody id="cuerpoNo"></tbody></table></div>
-        </div>
+      <div class="chips">
+        <button class="chip activo" data-ver="todos">📋 Todos (<span id="nTodos">0</span>)</button>
+        <button class="chip" data-ver="si">✅ Entregaron (<span id="nSi">0</span>)</button>
+        <button class="chip" data-ver="no">⏳ Faltan entregar (<span id="nNo">0</span>)</button>
       </div>
+      <div class="tabla-caja"><table><thead id="cabRep"></thead><tbody id="cuerpoRep"></tbody></table></div>
     </section>
   </main>
 </div>
@@ -551,33 +554,49 @@ function calcularReporte() {
   return { grado, seccion, area, lista, si, no };
 }
 
+let verReporte = "todos";
+function fechaDia(iso) { return new Date(iso).toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" }); }
+function celdaArea(g) {
+  return g
+    ? `<span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span><span class="detalle">${fechaDia(g.fecha)} · ${horaTexto(g.fecha)}</span>`
+    : `<span class="sit sit-no">⏳ Falta</span>`;
+}
 function pintarReporte() {
   const r = calcularReporte();
-  const verGrado = !r.grado || !r.seccion;   // mostrar columna grado si hay varios salones
+  const verGrado = !r.grado || !r.seccion;
   $("totEst").textContent = r.lista.length;
   $("totSi").textContent = r.si.length;
   $("totNo").textContent = r.no.length;
+  $("nTodos").textContent = r.lista.length;
   $("nSi").textContent = r.si.length;
   $("nNo").textContent = r.no.length;
 
+  const entrego = new Set(r.si.map(x => x.e.dni));
+  const filas = r.lista.filter(e =>
+    verReporte === "todos" || (verReporte === "si" ? entrego.has(e.dni) : !entrego.has(e.dni)));
+  const colG = verGrado ? "<th>Grado</th>" : "";
+
   if (r.area === "Ambas") {
-    $("cabSi").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Comunicación</th><th>Matemática</th></tr>`;
-    $("cuerpoSi").innerHTML = r.si.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}
-      ${x.regs.map(g => `<td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span><span class="detalle">${fechaHora(g.fecha)}</span></td>`).join("")}</tr>`).join("");
-    $("cabNo").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Falta</th></tr>`;
-    $("cuerpoNo").innerHTML = r.no.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}<td>${x.faltan.join(" y ")}</td></tr>`).join("");
-  } else {
-    $("cabSi").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Fecha</th><th>Hora</th><th>Estado</th></tr>`;
-    $("cuerpoSi").innerHTML = r.si.map((x, i) => {
-      const g = x.regs[0];
-      return `<tr title="${esc(g.observacion || "")}"><td>${i + 1}</td><td>${esc(x.e.nombre)}${g.observacion ? " 📝" : ""}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}
-        <td style="white-space:nowrap">${new Date(g.fecha).toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})}</td><td style="white-space:nowrap">${horaTexto(g.fecha)}</td><td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span></td></tr>`;
+    $("cabRep").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${colG}<th>📘 Comunicación</th><th>📗 Matemática</th><th>Situación</th></tr>`;
+    $("cuerpoRep").innerHTML = filas.map((e, i) => {
+      const ok = entrego.has(e.dni);
+      return `<tr class="${ok ? "" : "falta"}"><td>${i + 1}</td><td>${esc(e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(e))}</td>` : ""}
+        ${AREAS.map(a => `<td>${celdaArea(entregas.get(e.dni + "|" + a))}</td>`).join("")}
+        <td><span class="sit ${ok ? "sit-si" : "sit-no"}">${ok ? "✅ Entregó todo" : "⏳ Falta entregar"}</span></td></tr>`;
     }).join("");
-    $("cabNo").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}</tr>`;
-    $("cuerpoNo").innerHTML = r.no.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}</tr>`).join("");
+  } else {
+    $("cabRep").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${colG}<th>Situación</th><th>Fecha</th><th>Hora</th><th>Estado</th><th>Observación</th></tr>`;
+    $("cuerpoRep").innerHTML = filas.map((e, i) => {
+      const g = entregas.get(e.dni + "|" + r.area);
+      return g
+        ? `<tr><td>${i + 1}</td><td>${esc(e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(e))}</td>` : ""}
+            <td><span class="sit sit-si">✅ Entregó</span></td><td style="white-space:nowrap">${fechaDia(g.fecha)}</td><td style="white-space:nowrap">${horaTexto(g.fecha)}</td>
+            <td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span></td><td>${esc(g.observacion || "")}</td></tr>`
+        : `<tr class="falta"><td>${i + 1}</td><td>${esc(e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(e))}</td>` : ""}
+            <td><span class="sit sit-no">⏳ Falta entregar</span></td><td>—</td><td>—</td><td>—</td><td></td></tr>`;
+    }).join("");
   }
-  if (!r.si.length) $("cuerpoSi").innerHTML = `<tr><td colspan="6" class="vacio">Nadie todavía.</td></tr>`;
-  if (!r.no.length) $("cuerpoNo").innerHTML = `<tr><td colspan="6" class="vacio">🎉 Todos entregaron.</td></tr>`;
+  if (!filas.length) $("cuerpoRep").innerHTML = `<tr><td colspan="9" class="vacio">${verReporte === "no" ? "🎉 Todos entregaron." : "Nadie todavía."}</td></tr>`;
 }
 
 /* =====================================================
@@ -719,6 +738,11 @@ $("repGrado").onchange = () => {
 $("repSeccion").onchange = pintarReporte;
 $("repArea").onchange = pintarReporte;
 $("btnPdf").onclick = descargarPdf;
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+  verReporte = c.dataset.ver;
+  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("activo", x === c));
+  pintarReporte();
+});
 
 $("cuerpoRegistro").addEventListener("click", e => {
   const b = e.target.closest("button[data-dni]");
