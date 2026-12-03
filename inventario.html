@@ -107,6 +107,52 @@ textarea{height:64px;resize:vertical}
 .limpiar{flex:1;background:#fff;border:1.5px solid var(--gris);color:#3a4255;padding:16px;border-radius:12px;font-weight:700}
 .contador{text-align:center;font-size:13px;color:var(--gris);margin-top:10px}
 
+/* ===== ELEGIR AMBIENTE ===== */
+#selector{position:fixed;inset:0;z-index:95;background:#f5f7fb;overflow:auto;display:none}
+#selector.ver{display:block}
+.sel-cab{background:linear-gradient(150deg,#1f3a7a,#162c63);color:#fff;padding:26px 24px 30px;position:relative}
+.sel-cab:after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--rojo) 33%,#fff 33% 66%,var(--rojo) 66%)}
+.sel-cab .marca{display:flex;align-items:center;gap:10px;font-size:14px;opacity:.85;margin-bottom:12px}
+.sel-cab .marca img{width:30px;height:42px;object-fit:contain;background:#fff;border-radius:6px;padding:2px}
+.sel-cab h2{font-size:28px;font-weight:800}
+.sel-cab p{opacity:.85;margin-top:4px;font-size:15px}
+.sel-cuerpo{max-width:1000px;margin:0 auto;padding:20px 18px 40px}
+.sel-grupo{font-size:13px;font-weight:800;color:var(--gris);letter-spacing:.8px;margin:18px 0 10px}
+.amb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.amb{background:#fff;border:2px solid #e3e8f2;border-radius:16px;padding:16px;text-align:left;transition:all .15s;display:flex;flex-direction:column;gap:6px;min-height:104px}
+.amb:hover{border-color:var(--azul2);transform:translateY(-2px);box-shadow:0 8px 18px rgba(31,58,122,.12)}
+.amb .ic{font-size:26px}
+.amb b{font-size:16px;color:var(--texto);line-height:1.2}
+.amb small{font-size:12.5px;color:var(--gris)}
+.amb .num{margin-top:auto;font-size:12px;font-weight:700;color:var(--azul2)}
+.amb.area{border-color:#d6e2ff;background:linear-gradient(180deg,#fff,#f3f7ff)}
+.amb.nuevo{border-style:dashed;border-color:#9aa5bd;align-items:center;justify-content:center;text-align:center;color:var(--azul);background:#fafbfd}
+.amb.nuevo b{color:var(--azul)}
+.sel-todo{margin-top:22px;text-align:center}
+.sel-todo button{background:none;border:none;color:var(--azul2);font-weight:700;font-size:14px;text-decoration:underline}
+/* ventana genérica */
+.vent-fondo{position:fixed;inset:0;background:rgba(15,25,50,.55);z-index:120;display:none;align-items:center;justify-content:center;padding:16px}
+.vent-fondo.ver{display:flex}
+.vent{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:440px;max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.vent.ancha{max-width:760px}
+.vent h3{font-size:19px;color:var(--azul);margin-bottom:4px}
+.vent .sub{font-size:13.5px;color:var(--gris);margin-bottom:6px}
+.vent .tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vent .tipo{padding:11px;border-radius:10px;border:1.5px solid var(--borde);background:#fff;font-weight:600}
+.vent .tipo.sel{border-color:var(--azul2);background:#eef3ff;color:var(--azul)}
+.vent .botones{display:flex;gap:10px;margin-top:18px}
+.vent .ok{flex:2;background:var(--verde);color:#fff;border:none;padding:13px;border-radius:12px;font-weight:700;font-size:15px}
+.vent .no{flex:1;background:#fff;border:1.5px solid var(--gris);color:#3a4255;padding:13px;border-radius:12px;font-weight:700}
+.adm-fila{display:grid;grid-template-columns:1.3fr 1.5fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #eef0f5}
+.adm-fila b{font-size:14px}.adm-fila small{display:block;font-size:12px;color:var(--gris)}
+.adm-fila input{padding:8px 10px;font-size:14px}
+/* barra: ambiente actual */
+.amb-actual{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:6px 8px 6px 12px;margin-left:14px;min-width:0}
+.amb-actual span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.amb-actual span b{display:block;font-size:14px}
+.amb-actual button{background:#fff;color:var(--azul);border:none;border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:700;white-space:nowrap}
+@media (max-width:700px){ .amb-actual{order:3;width:100%;margin:6px 0 0} .amb-actual span{max-width:none;flex:1} .adm-fila{grid-template-columns:1fr} }
+
 /* fotos */
 .fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .ranura{position:relative;border:2px dashed var(--borde);border-radius:12px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--gris);font-size:12px;text-align:center;cursor:pointer;background:#fafbfd;overflow:hidden;padding:6px}
@@ -152,6 +198,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
 .et-Nuevo{background:#e2eefc;color:#1b5fbf}.et-Bueno{background:#e3f6ea;color:var(--verde-osc)}.et-Regular{background:#fff4d6;color:#8a6100}.et-Malo{background:#fde8e8;color:var(--rojo)}
 .mini{background:none;border:1px solid var(--borde);border-radius:8px;padding:5px 9px;font-size:13px;margin-right:4px}
 .mini.del{color:var(--rojo);border-color:#f1c4c6}
+.mini:disabled{opacity:.3;cursor:not-allowed}
 .vacio{text-align:center;color:var(--gris);padding:30px}
 
 /* ventana foto */
@@ -204,7 +251,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
       <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off">
       <button id="btnEntrar">Ingresar →</button>
       <div id="errorPin"></div>
-      <div class="pt-pie">Aula de Innovación Pedagógica<br>© 2026 · I.E. Daniel Alcides Carrión</div>
+      <div class="pt-pie">Inventario por aulas y áreas<br>© 2026 · I.E. Daniel Alcides Carrión</div>
     </div>
   </section>
 </div>
@@ -212,6 +259,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
 <header class="barra">
   <img src="insignia.png" alt="">
   <div><b>Patri<span style="color:#ff8a8e">DAC</span></b><small>Inventario patrimonial · I.E. Daniel Alcides Carrión</small></div>
+  <div class="amb-actual"><span id="ambActualTxt"></span><button id="btnCambiarAmb">Cambiar</button></div>
   <nav class="tabs">
     <button class="tab activo" data-vista="registro">📷 Registrar</button>
     <button class="tab" data-vista="inventario">📋 Inventario</button>
@@ -280,7 +328,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
       <div class="tarjeta">
         <h3>📍 Ubicación física</h3>
         <label>Ambiente *</label>
-        <input id="ubicacion" list="listaUbicaciones" placeholder="Ej.: Aula de Innovación" autocomplete="off">
+        <select id="ubicacion"></select>
         <label>Observación <span class="op">(opcional)</span></label>
         <textarea id="observacion" maxlength="250" placeholder="Ej.: pantalla con rayones, falta etiqueta..."></textarea>
       </div>
@@ -303,6 +351,7 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
       <input id="buscar" type="search" placeholder="🔍 Buscar por código, nombre, marca o serie..." autocomplete="off">
       <select id="filtroUbicacion"></select>
       <button class="btn-sec" id="btnActualizar">🔄 Actualizar</button>
+      <button class="btn-sec" id="btnAdmAmb">⚙️ Ambientes</button>
     </div>
     <div class="resumen">
       <div class="res r1"><b id="rTotal">0</b><small>Bienes</small></div>
@@ -324,7 +373,58 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
 <datalist id="listaMarcas"></datalist>
 <datalist id="listaColores"></datalist>
 <datalist id="listaCuentas"></datalist>
-<datalist id="listaUbicaciones"></datalist>
+
+<!-- ================= ELEGIR AMBIENTE ================= -->
+<div id="selector">
+  <div class="sel-cab">
+    <div class="marca"><img src="insignia.png" alt=""> Patri<b style="color:#ff8a8e">DAC</b> · I.E. Daniel Alcides Carrión</div>
+    <h2>¿Qué ambiente vas a inventariar?</h2>
+    <p>Elige tu aula o el área de la que eres responsable.</p>
+  </div>
+  <div class="sel-cuerpo">
+    <div class="sel-grupo">🏢 ÁREAS</div>
+    <div class="amb-grid" id="gridAreas"></div>
+    <div class="sel-grupo">🏫 AULAS (GRADO Y SECCIÓN)</div>
+    <div class="amb-grid" id="gridAulas"></div>
+    <div class="sel-todo"><button id="btnVerTodo">📋 Ver el inventario de todo el colegio</button></div>
+  </div>
+</div>
+
+<!-- Agregar ambiente -->
+<div class="vent-fondo" id="ventNuevo">
+  <div class="vent">
+    <h3>➕ Agregar área o aula</h3>
+    <div class="sub">Por ejemplo: Biblioteca, Laboratorio, Secretaría, Aula 1.° C...</div>
+    <label>Tipo</label>
+    <div class="tipos"><button type="button" class="tipo sel" data-t="Área">🏢 Área</button><button type="button" class="tipo" data-t="Aula">🏫 Aula</button></div>
+    <label>Nombre *</label>
+    <input id="nvNombre" maxlength="60" placeholder="Ej.: Biblioteca" autocomplete="off">
+    <label>Responsable <span class="op">(opcional)</span></label>
+    <input id="nvResp" maxlength="80" placeholder="Ej.: Prof. Juan Pérez" autocomplete="off">
+    <div class="botones"><button class="ok" id="nvGuardar">✔ Agregar</button><button class="no" data-cerrar="ventNuevo">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- Responsable del ambiente -->
+<div class="vent-fondo" id="ventResp">
+  <div class="vent">
+    <h3 id="rpTitulo">👤 Responsable</h3>
+    <div class="sub">Su nombre saldrá en la ficha PDF para la firma. Puedes cambiarlo después.</div>
+    <label>Nombre del responsable</label>
+    <input id="rpNombre" maxlength="80" placeholder="Ej.: Prof. Roberto Risco" autocomplete="off">
+    <div class="botones"><button class="ok" id="rpGuardar">✔ Guardar</button><button class="no" id="rpOmitir">Omitir</button></div>
+  </div>
+</div>
+
+<!-- Administrar ambientes (laptop) -->
+<div class="vent-fondo" id="ventAdm">
+  <div class="vent ancha">
+    <h3>⚙️ Administrar ambientes</h3>
+    <div class="sub">Edita responsables, agrega ambientes o elimina los que no tienen bienes.</div>
+    <div id="admLista"></div>
+    <div class="botones"><button class="ok" id="admNuevo" style="background:var(--azul)">➕ Agregar área o aula</button><button class="no" data-cerrar="ventAdm">Cerrar</button></div>
+  </div>
+</div>
 
 <div id="lectorFondo">
   <p id="lectorTexto">Apunta al código de barras de la etiqueta</p>
@@ -344,7 +444,6 @@ const SUPABASE_URL = "https://glgmttpaqheuvqplbjrl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_MX3PWni7cZ3hF7JqtFXb9A_Ee0iwIIb";
 const PIN_ACCESO = "2026";
 const FUNCION_IA = SUPABASE_URL + "/functions/v1/analizar-bien";
-const UBICACION_FIJA = "Aula de Innovación Pedagógica";
 const SIN_CODIGO = "SIN CÓDIGO";
 const SIN_SERIE = "SIN SERIE";
 const TEXTOS_RANURA = ["Bien completo", "Etiqueta 1", "Etiqueta 2"];
@@ -354,9 +453,11 @@ const COLUMNAS = "id,codigo_patrimonial,denominacion,marca,modelo,color,dimensio
 const DENOMINACIONES = ["Computadora personal portátil","Unidad central de proceso (CPU)","Monitor plano","Teclado","Mouse","Impresora","Proyector multimedia","Ecran / pantalla para proyección","Televisor","Parlante / equipo de sonido","Micrófono","Laptop XO","Tablet","Router","Switch","Estabilizador","Carpeta unipersonal","Silla","Mesa","Escritorio","Pizarra acrílica","Armario de metal","Armario de madera","Estante","Archivador","Ventilador","Extintor","Botiquín"];
 const MARCAS = ["HP","Lenovo","Dell","Acer","Asus","Samsung","LG","Epson","Canon","Brother","Sony","Panasonic","Advance","Halion","Teros","Microsoft","Genérico"];
 const COLORES = ["Negro","Blanco","Gris","Plateado","Azul","Rojo","Verde","Marrón","Beige","Amarillo","Naranja"];
-const UBICACIONES = ["Dirección","Subdirección","Secretaría","Aula de Innovación Pedagógica","Centro de Recursos Tecnológicos","Biblioteca","Laboratorio","Sala de profesores","Auxiliaría","Almacén","Aula 1.° A","Aula 1.° B","Aula 2.° A","Aula 2.° B","Aula 3.° A","Aula 3.° B","Aula 4.° A","Aula 4.° B","Aula 5.° A","Aula 5.° B"];
 
 let bienes = [];
+let ambientes = [];          // {id,nombre,tipo,responsable,orden}
+let ambActual = null;        // nombre del ambiente elegido, o "" = todo el colegio
+let tipoNuevo = "Área";
 let estado = "Bueno";
 let fotoNueva = null;       // dataURL si se tomó foto nueva
 let fotos = [null, null, null];   // fotos del modo automático
@@ -399,9 +500,17 @@ function llenarDatalist(id, base, extra) {
 async function cargarBienes() {
   cargando(true);
   try {
-    const r = await fetch(SUPABASE_URL + "/rest/v1/bienes?select=" + COLUMNAS + "&order=ubicacion.asc,codigo_patrimonial.asc", { headers: cab() });
+    const [r, ra] = await Promise.all([
+      fetch(SUPABASE_URL + "/rest/v1/bienes?select=" + COLUMNAS + "&order=ubicacion.asc,codigo_patrimonial.asc", { headers: cab() }),
+      fetch(SUPABASE_URL + "/rest/v1/ambientes?select=*&order=orden.asc,nombre.asc", { headers: cab() })
+    ]);
     if (!r.ok) await error(r);
+    if (!ra.ok) await error(ra);
     bienes = await r.json();
+    ambientes = await ra.json();
+    // ambientes usados en bienes pero que no están en la lista (por si acaso)
+    [...new Set(bienes.map(b => b.ubicacion))].forEach(u => { if (u && !ambientes.some(a => a.nombre === u)) ambientes.push({ nombre: u, tipo: "Área", responsable: null, orden: 900 }); });
+    pintarSelector();
     actualizarListas();
     pintarInventario();
     pintarContador();
@@ -413,11 +522,13 @@ function actualizarListas() {
   llenarDatalist("listaMarcas", MARCAS, bienes.map(b => b.marca));
   llenarDatalist("listaColores", COLORES, bienes.map(b => b.color));
   llenarDatalist("listaCuentas", [], bienes.map(b => b.cuenta_contable));
-  llenarDatalist("listaUbicaciones", UBICACIONES, bienes.map(b => b.ubicacion));
   const sel = $("filtroUbicacion"), prev = sel.value;
-  const ubis = [...new Set(bienes.map(b => b.ubicacion))].sort();
-  sel.innerHTML = `<option value="">📍 Todos los ambientes</option>` + ubis.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
-  if (ubis.includes(prev)) sel.value = prev;
+  const opciones = ambientes.map(a => `<option value="${esc(a.nombre)}">${a.tipo === "Aula" ? "🏫" : "🏢"} ${esc(a.nombre)}</option>`).join("");
+  sel.innerHTML = `<option value="">📍 Todo el colegio</option>` + opciones;
+  sel.value = ambientes.some(a => a.nombre === prev) ? prev : (ambActual || "");
+  const u = $("ubicacion"), pu = u.value;
+  u.innerHTML = opciones;
+  u.value = ambientes.some(a => a.nombre === pu) ? pu : (ambActual || (ambientes[0] && ambientes[0].nombre) || "");
 }
 
 /* =====================================================
@@ -548,7 +659,6 @@ async function analizarFotos() {
   // Sin código / sin serie
   if (!$("codigo").value.trim()) { $("codigo").value = SIN_CODIGO; $("codigo").classList.add("auto"); }
   if (!$("serie").value.trim()) { $("serie").value = SIN_SERIE; $("serie").classList.add("auto"); }
-  if (!$("ubicacion").value.trim()) $("ubicacion").value = UBICACION_FIJA;
 
   // ¿El código ya existe en el inventario?
   const cod = $("codigo").value.trim();
@@ -626,7 +736,7 @@ function limpiar(mantenerUbicacion) {
   editando = null; fotoNueva = null;
   ["codigo","denominacion","marca","modelo","color","dimensiones","serie","cuenta","valorNeto","valorTasacion","observacion"].forEach(id => $(id).value = "");
   $("causal").value = "";
-  if (!mantenerUbicacion || !$("ubicacion").value.trim()) $("ubicacion").value = leerLocal("inv_ubicacion") || UBICACION_FIJA;
+  if (ambActual) $("ubicacion").value = ambActual;
   elegirEstado("Bueno");
   turnoIA++;
   document.querySelectorAll(".auto").forEach(c => c.classList.remove("auto"));
@@ -708,7 +818,6 @@ async function guardar() {
     const i = bienes.findIndex(b => b.codigo_patrimonial === g.codigo_patrimonial);
     if (i >= 0) bienes[i] = g; else bienes.push(g);
     bienes.sort((a, b) => a.ubicacion.localeCompare(b.ubicacion) || a.codigo_patrimonial.localeCompare(b.codigo_patrimonial));
-    guardarLocal("inv_ubicacion", g.ubicacion);
     aviso("✅ Guardado: " + g.denominacion + " (" + g.codigo_patrimonial + ")");
     actualizarListas(); pintarInventario();
     limpiar(true);
@@ -800,7 +909,8 @@ async function descargarPdf() {
     doc.setLineWidth(0.3); doc.line(W / 2 - tw / 2, 14, W / 2 + tw / 2, 14);
     doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
     doc.text("Institución Educativa: " + COLEGIO, 30, 21);
-    doc.text("Ubicación / ambiente: " + (ubic || "Todos los ambientes"), 30, 26);
+    const ra = ambientes.find(a => a.nombre === ubic);
+    doc.text("Ubicación / ambiente: " + (ubic || "Todos los ambientes") + (ra && ra.responsable ? "     Responsable: " + ra.responsable : ""), 30, 26);
     doc.text("Fecha: " + new Date().toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" }), W - 12, 21, { align: "right" });
     doc.text("Total de bienes: " + lista.length, W - 12, 26, { align: "right" });
   };
@@ -829,8 +939,12 @@ async function descargarPdf() {
   let y = doc.lastAutoTable.finalY + 24;
   if (y > 190) { doc.addPage(); encabezado(); y = 60; }
   doc.setLineWidth(0.3); doc.setFontSize(9);
-  [[W * 0.25, "Responsable del inventario"], [W * 0.75, "Director(a) de la I.E."]].forEach(([x, t]) => {
-    doc.line(x - 32, y, x + 32, y); doc.text(t, x, y + 5, { align: "center" });
+  const ambPdf = ambientes.find(a => a.nombre === ubic);
+  const firma1 = ubic ? ["Responsable del ambiente", ambPdf && ambPdf.responsable ? ambPdf.responsable : ""] : ["Responsable del inventario", ""];
+  [[W * 0.25, firma1[0], firma1[1]], [W * 0.75, "Director(a) de la I.E.", ""]].forEach(([x, t, nom]) => {
+    doc.line(x - 35, y, x + 35, y);
+    if (nom) { doc.setFont("helvetica", "bold"); doc.text(nom, x, y + 5, { align: "center" }); doc.setFont("helvetica", "normal"); doc.text(t, x, y + 10, { align: "center" }); }
+    else doc.text(t, x, y + 5, { align: "center" });
   });
   const n = doc.getNumberOfPages();
   for (let p = 1; p <= n; p++) { doc.setPage(p); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Página ${p} de ${n}`, W - 12, 203, { align: "right" }); }
@@ -840,12 +954,108 @@ async function descargarPdf() {
 }
 
 /* =====================================================
+   AMBIENTES (aulas y áreas)
+   ===================================================== */
+function iconoAmb(a) {
+  const n = norm(a.nombre);
+  if (n.includes("innovacion") || n.includes("aip")) return "💻";
+  if (n.includes("direccion")) return "🏛️";
+  if (n.includes("almacen")) return "📦";
+  if (n.includes("biblioteca")) return "📚";
+  if (n.includes("laboratorio")) return "🔬";
+  return a.tipo === "Aula" ? "🏫" : "🏢";
+}
+function tarjetaAmb(a) {
+  const n = bienes.filter(b => b.ubicacion === a.nombre).length;
+  const nombre = a.nombre === "Aula de Innovación Pedagógica" ? "Aula de Innovación Pedagógica (AIP)" : a.nombre;
+  return `<button class="amb ${a.tipo === "Aula" ? "" : "area"}" data-amb="${esc(a.nombre)}">
+    <span class="ic">${iconoAmb(a)}</span><b>${esc(nombre)}</b>
+    <small>${a.responsable ? "👤 " + esc(a.responsable) : "Sin responsable"}</small>
+    <span class="num">${n} bien(es)</span></button>`;
+}
+function pintarSelector() {
+  const nuevo = `<button class="amb nuevo" data-nuevo="1"><span class="ic">➕</span><b>Agregar área o aula</b><small>Si no encuentras la tuya</small></button>`;
+  $("gridAreas").innerHTML = ambientes.filter(a => a.tipo !== "Aula").map(tarjetaAmb).join("") + nuevo;
+  $("gridAulas").innerHTML = ambientes.filter(a => a.tipo === "Aula").map(tarjetaAmb).join("") || `<small style="color:var(--gris)">No hay aulas.</small>`;
+}
+function abrirSelector() { pintarSelector(); $("selector").classList.add("ver"); window.scrollTo(0, 0); }
+function elegirAmbiente(nombre) {
+  ambActual = nombre;
+  guardarLocal("inv_ambiente", nombre === "" ? "__todo__" : nombre);
+  $("selector").classList.remove("ver");
+  const a = ambientes.find(x => x.nombre === nombre);
+  $("ambActualTxt").innerHTML = nombre
+    ? `📍 <b>${esc(nombre)}</b>${a && a.responsable ? "👤 " + esc(a.responsable) : "Sin responsable"}`
+    : `📍 <b>Todo el colegio</b>Vista general`;
+  $("filtroUbicacion").value = nombre || "";
+  if (nombre) $("ubicacion").value = nombre;
+  pintarInventario(); pintarContador();
+  if (!nombre) document.querySelector('.tab[data-vista="inventario"]').click();
+  else if (a && !a.responsable && a.id) pedirResponsable(a);
+}
+let ambResp = null;
+function pedirResponsable(a) {
+  ambResp = a;
+  $("rpTitulo").textContent = "👤 ¿Quién es responsable de " + a.nombre + "?";
+  $("rpNombre").value = a.responsable || "";
+  $("ventResp").classList.add("ver");
+  setTimeout(() => $("rpNombre").focus(), 100);
+}
+async function guardarResponsable(a, nombre) {
+  const r = await fetch(SUPABASE_URL + "/rest/v1/ambientes?id=eq." + a.id, {
+    method: "PATCH", headers: cab({ Prefer: "return=representation" }), body: JSON.stringify({ responsable: nombre || null })
+  });
+  if (!r.ok) await error(r);
+  a.responsable = nombre || null;
+}
+async function crearAmbiente() {
+  const nombre = $("nvNombre").value.trim().replace(/\s+/g, " ");
+  const resp = $("nvResp").value.trim();
+  if (!nombre) return aviso("Escribe el nombre del área o aula.", true);
+  if (ambientes.some(a => norm(a.nombre) === norm(nombre))) {
+    $("ventNuevo").classList.remove("ver");
+    aviso("Ese ambiente ya existe. Lo seleccioné.");
+    return elegirAmbiente(ambientes.find(a => norm(a.nombre) === norm(nombre)).nombre);
+  }
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/ambientes", {
+      method: "POST", headers: cab({ Prefer: "return=representation" }),
+      body: JSON.stringify({ nombre, tipo: tipoNuevo, responsable: resp || null, orden: tipoNuevo === "Aula" ? 300 : 50 })
+    });
+    if (!r.ok) await error(r);
+    const [n] = await r.json();
+    ambientes.push(n);
+    ambientes.sort((x, y) => x.orden - y.orden || x.nombre.localeCompare(y.nombre));
+    $("ventNuevo").classList.remove("ver");
+    actualizarListas(); pintarAdm();
+    aviso("✅ Agregado: " + nombre);
+    if ($("selector").classList.contains("ver")) elegirAmbiente(nombre);
+  } catch (e) { aviso(e.message, true); }
+}
+function abrirNuevo() {
+  $("nvNombre").value = ""; $("nvResp").value = ""; tipoNuevo = "Área";
+  document.querySelectorAll("#ventNuevo .tipo").forEach(b => b.classList.toggle("sel", b.dataset.t === "Área"));
+  $("ventNuevo").classList.add("ver");
+  setTimeout(() => $("nvNombre").focus(), 100);
+}
+function pintarAdm() {
+  $("admLista").innerHTML = ambientes.filter(a => a.id).map(a => {
+    const n = bienes.filter(b => b.ubicacion === a.nombre).length;
+    return `<div class="adm-fila">
+      <div><b>${iconoAmb(a)} ${esc(a.nombre)}</b><small>${a.tipo} · ${n} bien(es)</small></div>
+      <input value="${esc(a.responsable || "")}" placeholder="Responsable" data-resp="${a.id}">
+      <button class="mini del" data-borrar-amb="${a.id}" ${n ? "disabled title='Tiene bienes: muévelos antes de eliminar'" : "title='Eliminar'"}>🗑</button>
+    </div>`;
+  }).join("");
+}
+
+/* =====================================================
    EVENTOS
    ===================================================== */
 function entrar() {
   if ($("pin").value === PIN_ACCESO) {
     try { sessionStorage.setItem("inv_ok", "1"); } catch (e) {}
-    $("acceso").style.display = "none"; cargarBienes();
+    $("acceso").style.display = "none"; iniciar();
   } else { $("errorPin").textContent = "PIN incorrecto."; $("pin").value = ""; }
 }
 $("btnEntrar").onclick = entrar;
@@ -870,7 +1080,7 @@ document.querySelectorAll("input,textarea").forEach(c => c.addEventListener("inp
 document.querySelectorAll(".estado").forEach(b => b.onclick = () => elegirEstado(b.dataset.e));
 $("btnGuardar").onclick = guardar;
 $("btnLimpiar").onclick = () => limpiar(true);
-$("ubicacion").addEventListener("input", pintarContador);
+$("ubicacion").addEventListener("change", pintarContador);
 $("buscar").addEventListener("input", pintarInventario);
 $("filtroUbicacion").onchange = pintarInventario;
 $("btnActualizar").onclick = cargarBienes;
@@ -894,7 +1104,53 @@ $("fotoFondo").addEventListener("click", e => { if (e.target.id === "fotoFondo")
 
 limpiar(false);
 let ok = false; try { ok = sessionStorage.getItem("inv_ok") === "1"; } catch (e) {}
-if (ok) { $("acceso").style.display = "none"; cargarBienes(); } else $("pin").focus();
+async function iniciar() {
+  await cargarBienes();
+  const guardado = leerLocal("inv_ambiente");
+  if (guardado === "__todo__") elegirAmbiente("");
+  else if (guardado && ambientes.some(a => a.nombre === guardado)) elegirAmbiente(guardado);
+  else abrirSelector();
+}
+// Eventos de ambientes
+$("btnCambiarAmb").onclick = abrirSelector;
+$("btnVerTodo").onclick = () => elegirAmbiente("");
+$("selector").addEventListener("click", e => {
+  const b = e.target.closest("button[data-amb],button[data-nuevo]"); if (!b) return;
+  if (b.dataset.nuevo) abrirNuevo(); else elegirAmbiente(b.dataset.amb);
+});
+document.querySelectorAll("#ventNuevo .tipo").forEach(b => b.onclick = () => {
+  tipoNuevo = b.dataset.t; document.querySelectorAll("#ventNuevo .tipo").forEach(x => x.classList.toggle("sel", x === b));
+});
+$("nvGuardar").onclick = crearAmbiente;
+$("nvNombre").addEventListener("keydown", e => { if (e.key === "Enter") crearAmbiente(); });
+document.querySelectorAll("[data-cerrar]").forEach(b => b.onclick = () => $(b.dataset.cerrar).classList.remove("ver"));
+$("rpOmitir").onclick = () => $("ventResp").classList.remove("ver");
+$("rpGuardar").onclick = async () => {
+  try { await guardarResponsable(ambResp, $("rpNombre").value.trim()); $("ventResp").classList.remove("ver"); elegirAmbiente(ambResp.nombre); aviso("✅ Responsable guardado."); }
+  catch (e) { aviso(e.message, true); }
+};
+$("btnAdmAmb").onclick = () => { pintarAdm(); $("ventAdm").classList.add("ver"); };
+$("admNuevo").onclick = abrirNuevo;
+$("admLista").addEventListener("change", async e => {
+  const i = e.target.closest("input[data-resp]"); if (!i) return;
+  const a = ambientes.find(x => String(x.id) === i.dataset.resp);
+  try { await guardarResponsable(a, i.value.trim()); aviso("✅ Responsable de " + a.nombre + " guardado."); if (ambActual === a.nombre) elegirAmbiente(a.nombre); }
+  catch (err) { aviso(err.message, true); }
+});
+$("admLista").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-borrar-amb]"); if (!b || b.disabled) return;
+  const a = ambientes.find(x => String(x.id) === b.dataset.borrarAmb);
+  if (!confirm("¿Eliminar el ambiente \"" + a.nombre + "\"? (no tiene bienes)")) return;
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/ambientes?id=eq." + a.id, { method: "DELETE", headers: cab() });
+    if (!r.ok) await error(r);
+    ambientes = ambientes.filter(x => x !== a);
+    if (ambActual === a.nombre) ambActual = null;
+    actualizarListas(); pintarAdm(); pintarSelector(); aviso("Ambiente eliminado.");
+  } catch (err) { aviso(err.message, true); }
+});
+
+if (ok) { $("acceso").style.display = "none"; iniciar(); } else $("pin").focus();
 </script>
 </body>
 </html>
