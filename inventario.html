@@ -512,12 +512,22 @@ async function analizarFotos() {
 
   // 2) Inteligencia artificial (Gemini) para el resto
   let datos = null, errorIA = "";
-  try {
-    const r = await fetch(FUNCION_IA, { method: "POST", headers: cab(), body: JSON.stringify({ imagenes: lista }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || j.error) errorIA = j.error || ("Error " + r.status);
-    else datos = j.datos;
-  } catch (e) { errorIA = "No se pudo conectar con la IA."; }
+  for (let intento = 1; intento <= 4 && !datos; intento++) {
+    if (intento > 1) {
+      estadoIA("trabajando", "⏳ Gemini está ocupado, reintentando (" + intento + " de 4)...");
+      await new Promise(r => setTimeout(r, 4000 * intento));
+      if (miTurno !== turnoIA) return;
+    }
+    try {
+      const r = await fetch(FUNCION_IA, { method: "POST", headers: cab(), body: JSON.stringify({ imagenes: lista }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) {
+        errorIA = j.error || ("Error " + r.status);
+        if (!/503|502|429|high demand|overloaded|UNAVAILABLE|RESOURCE_EXHAUSTED/i.test(errorIA + r.status)) break;
+        errorIA = "Gemini está muy ocupado en este momento. Vuelve a tomar la foto en un minuto.";
+      } else datos = j.datos;
+    } catch (e) { errorIA = "No se pudo conectar con la IA."; }
+  }
   if (miTurno !== turnoIA) return;
 
   const llenados = [];
