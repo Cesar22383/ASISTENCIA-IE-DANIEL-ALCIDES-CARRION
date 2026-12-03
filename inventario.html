@@ -339,16 +339,19 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
       <div class="tarjeta">
         <h3>💰 Datos contables</h3>
         <div class="dos">
-          <div><label>Cuenta contable</label><input id="cuenta" list="listaCuentas" autocomplete="off" inputmode="numeric"></div>
+          <div><label>Cuenta contable <span class="op">(la indica la UGEL)</span></label><input id="cuenta" list="listaCuentas" autocomplete="off" inputmode="numeric" placeholder="Dejar vacío si no se sabe"></div>
           <div><label>Causal de alta</label>
             <select id="causal">
               <option value="">— Elegir —</option>
               <option>Compra</option><option>Donación</option><option>Transferencia</option>
               <option>Reposición</option><option>Fabricación</option><option>Saneamiento</option><option>Otro</option>
             </select></div>
-          <div><label>Valor neto (S/)</label><input id="valorNeto" type="number" step="0.01" min="0" inputmode="decimal"></div>
-          <div><label>Valor tasación (S/)</label><input id="valorTasacion" type="number" step="0.01" min="0" inputmode="decimal"></div>
+          <div><label>Año de adquisición <span class="op">(aprox.)</span></label><input id="anio" type="number" min="1980" max="2100" step="1" inputmode="numeric" placeholder="Ej.: 2019"></div>
+          <div><label>Precio nuevo referencial (S/)</label><input id="precio" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Lo sugiere la IA"></div>
+          <div><label>Valor neto (S/) <span class="op">estimado</span></label><input id="valorNeto" type="number" step="0.01" min="0" inputmode="decimal"></div>
+          <div><label>Valor tasación (S/) <span class="op">estimado</span></label><input id="valorTasacion" type="number" step="0.01" min="0" inputmode="decimal"></div>
         </div>
+        <div id="notaValor" style="font-size:12.5px;color:var(--gris);margin-top:8px;line-height:1.45"></div>
       </div>
 
       <div class="tarjeta">
@@ -481,7 +484,7 @@ const FUNCION_IA = SUPABASE_URL + "/functions/v1/analizar-bien";
 const SIN_SERIE = "SIN SERIE";
 const TEXTOS_RANURA = ["Bien completo", "Etiqueta 1", "Etiqueta 2"];
 const COLEGIO = "I.E. DANIEL ALCIDES CARRIÓN – SANTA CRUZ";
-const COLUMNAS = "id,codigo_dac,codigo_patrimonial,denominacion,marca,modelo,color,dimensiones,serie,estado,cuenta_contable,valor_neto,causal_alta,valor_tasacion,ubicacion,observacion,creado,actualizado";
+const COLUMNAS = "id,codigo_dac,anio_adquisicion,precio_referencial,codigo_patrimonial,denominacion,marca,modelo,color,dimensiones,serie,estado,cuenta_contable,valor_neto,causal_alta,valor_tasacion,ubicacion,observacion,creado,actualizado";
 
 const DENOMINACIONES = ["Computadora personal portátil","Unidad central de proceso (CPU)","Monitor plano","Teclado","Mouse","Impresora","Proyector multimedia","Ecran / pantalla para proyección","Televisor","Parlante / equipo de sonido","Micrófono","Laptop XO","Tablet","Router","Switch","Estabilizador","Carpeta unipersonal","Silla","Mesa","Escritorio","Pizarra acrílica","Armario de metal","Armario de madera","Estante","Archivador","Ventilador","Extintor","Botiquín"];
 const MARCAS = ["HP","Lenovo","Dell","Acer","Asus","Samsung","LG","Epson","Canon","Brother","Sony","Panasonic","Advance","Halion","Teros","Microsoft","Genérico"];
@@ -690,6 +693,10 @@ async function analizarFotos() {
     if (["Nuevo","Bueno","Regular","Malo"].includes(datos.estado)) elegirEstado(datos.estado);
     const obs = [datos.observacion, datos.codigo_servicio ? "Express Service Code: " + datos.codigo_servicio : null].filter(Boolean).join(". ");
     ponerAuto("observacion", obs);
+    if (datos.precio_nuevo_referencial > 0) ponerAuto("precio", Math.round(Number(datos.precio_nuevo_referencial)));
+    const af = parseInt(datos.anio_fabricacion, 10);
+    if (af > 1980 && af <= new Date().getFullYear()) ponerAuto("anio", af);
+    calcularValores();
   }
   // Sin código / sin serie
   if (!$("marca").value.trim()) { $("marca").value = "SIN MARCA"; $("marca").classList.add("auto"); }
@@ -722,6 +729,35 @@ async function agregarFoto(archivo) {
 }
 
 /* =====================================================
+   VALORES APROXIMADOS (depreciación lineal)
+   ===================================================== */
+const FACTOR_ESTADO = { Nuevo: 1, Bueno: 0.8, Regular: 0.55, Malo: 0.2 };
+function tasaDepreciacion(denominacion) {
+  const d = norm(denominacion);
+  if (/computadora|laptop|portatil|cpu|unidad central|monitor|tablet|tableta|impresora|proyector|teclado|mouse|router|switch|parlante|televisor|cargador|estabilizador|xo|camara|celular|disco|servidor|escaner|multimedia|equipo de sonido|microfono/.test(d)) return { tasa: 0.25, tipo: "equipo electrónico o de cómputo (25 % al año, 4 años)" };
+  return { tasa: 0.10, tipo: "mueble o equipo (10 % al año, 10 años)" };
+}
+function calcularValores() {
+  const precio = parseFloat($("precio").value), anio = parseInt($("anio").value, 10);
+  const nota = $("notaValor");
+  if (!(precio > 0) || !(anio > 1900)) {
+    nota.innerHTML = "💡 Escribe el <b>año aproximado de compra</b> y el <b>precio nuevo</b> (la IA lo sugiere) y se calculan solos el valor neto y la tasación.";
+    return;
+  }
+  const anios = Math.max(0, new Date().getFullYear() - anio);
+  const { tasa, tipo } = tasaDepreciacion($("denominacion").value);
+  const resto = Math.max(0, 1 - tasa * anios);
+  const neto = Math.round(precio * resto * 100) / 100;
+  const tasacion = Math.round(precio * (FACTOR_ESTADO[estado] || 0.8) * Math.max(0.15, resto) * 100) / 100;
+  ["valorNeto", "valorTasacion"].forEach((id, i) => {
+    const c = $(id);
+    if (!c.value || c.classList.contains("auto")) { c.value = (i ? tasacion : neto).toFixed(2); c.classList.add("auto"); }
+  });
+  nota.innerHTML = `📐 Estimado como <b>${tipo}</b>: ${anios} año(s) de uso → queda ${Math.round(resto * 100)} % del valor` +
+    (resto === 0 ? " (totalmente depreciado)" : "") + `. Tasación según estado <b>${estado}</b>. <i>Son valores referenciales, no una tasación oficial.</i>`;
+}
+
+/* =====================================================
    REGISTRO
    ===================================================== */
 function buscarCodigo() {
@@ -746,6 +782,7 @@ function buscarCodigo() {
 function elegirEstado(e) {
   estado = e;
   document.querySelectorAll(".estado").forEach(b => b.classList.toggle("sel", b.dataset.e === e));
+  if ($("precio")) calcularValores();
 }
 function mostrarFoto(src) {
   fotos = [src || null, null, null];
@@ -764,6 +801,7 @@ async function cargarEnFormulario(b) {
   $("serie").value = b.serie || ""; $("cuenta").value = b.cuenta_contable || "";
   $("causal").value = b.causal_alta || ""; $("valorNeto").value = b.valor_neto ?? "";
   $("valorTasacion").value = b.valor_tasacion ?? ""; $("ubicacion").value = b.ubicacion || "";
+  $("anio").value = b.anio_adquisicion ?? ""; $("precio").value = b.precio_referencial ?? "";
   $("observacion").value = b.observacion || "";
   elegirEstado(b.estado || "Bueno");
   $("btnGuardar").textContent = "✔ Guardar cambios";
@@ -773,7 +811,7 @@ async function cargarEnFormulario(b) {
 }
 function limpiar(mantenerUbicacion) {
   editando = null; fotoNueva = null;
-  ["codigo","denominacion","marca","modelo","color","dimensiones","serie","cuenta","valorNeto","valorTasacion","observacion"].forEach(id => $(id).value = "");
+  ["codigo","denominacion","marca","modelo","color","dimensiones","serie","cuenta","valorNeto","valorTasacion","observacion","anio","precio"].forEach(id => $(id).value = "");
   $("causal").value = "";
   if (ambActual) $("ubicacion").value = ambActual;
   elegirEstado("Bueno");
@@ -839,6 +877,8 @@ async function guardar() {
     valor_neto: numero($("valorNeto").value),
     causal_alta: $("causal").value || null,
     valor_tasacion: numero($("valorTasacion").value),
+    anio_adquisicion: $("anio").value ? parseInt($("anio").value, 10) : null,
+    precio_referencial: numero($("precio").value),
     ubicacion: $("ubicacion").value.trim(),
     observacion: $("observacion").value.trim() || null,
     actualizado: new Date().toISOString()
@@ -1202,6 +1242,7 @@ $("inputFotoIA").onchange = e => { const f = e.target.files[0]; if (f) agregarFo
 document.querySelectorAll("input,textarea").forEach(c => c.addEventListener("input", () => c.classList.remove("auto")));
 document.querySelectorAll(".estado").forEach(b => b.onclick = () => elegirEstado(b.dataset.e));
 $("btnGuardar").onclick = guardar;
+["anio", "precio", "denominacion"].forEach(id => $(id).addEventListener("input", calcularValores));
 $("btnLimpiar").onclick = () => limpiar(true);
 $("ubicacion").addEventListener("change", pintarContador);
 $("buscar").addEventListener("input", pintarInventario);
