@@ -479,7 +479,13 @@ async function leerBarrasDeFoto(dataUrl) {
     const lectorArchivo = new Html5Qrcode("lectorArchivo", { verbose: false, experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
     const r = await lectorArchivo.scanFileV2(archivo, false);
     try { lectorArchivo.clear(); } catch (e) {}
-    return r && r.decodedText ? [r.decodedText.trim()] : [];
+    if (!r || !r.decodedText) return [];
+    // Ignorar códigos de producto de tienda (EAN/UPC): son iguales en todas las unidades del modelo
+    const formato = (r.result && r.result.format && r.result.format.formatName) || "";
+    if (/EAN|UPC/i.test(formato)) return [];
+    const t = r.decodedText.trim();
+    if (/[()\s]/.test(t) || t.length > 20) return [];   // códigos compuestos del fabricante, no sirven
+    return [t];
   } catch (e) { return []; }
 }
 function codigoVacio() { const v = $("codigo").value.trim(); return !v || v === SIN_CODIGO; }
