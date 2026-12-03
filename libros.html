@@ -2,6 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Control de Libros | I.E. Daniel Alcides Carrión</title>
 <link rel="icon" href="insignia.png">
@@ -165,7 +168,7 @@ textarea:focus{outline:none;border-color:var(--azul2)}
       <button class="nav activo" data-vista="registro">📝 Registrar entrega</button>
       <button class="nav" data-vista="reportes">📊 Reportes</button>
     </div>
-    <div class="usuario">👤 <span id="nombreEncargado"></span><br>Encargado de libros<br>
+    <div class="usuario">👤 <span id="nombreEncargado"></span><br>
       <button id="btnSalir">Cerrar sesión</button></div>
   </aside>
 
@@ -264,7 +267,7 @@ textarea:focus{outline:none;border-color:var(--azul2)}
 const SUPABASE_URL = "https://glgmttpaqheuvqplbjrl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_MX3PWni7cZ3hF7JqtFXb9A_Ee0iwIIb";
 const PIN_ACCESO = "2026";
-const ENCARGADO = "Julio";
+const ENCARGADO = "Encargado de libros";
 const COLEGIO = "I.E. DANIEL ALCIDES CARRIÓN – SANTA CRUZ";
 
 const GRADOS = ["Primero", "Segundo", "Tercero", "Cuarto", "Quinto"];
@@ -564,11 +567,11 @@ function pintarReporte() {
     $("cabNo").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Falta</th></tr>`;
     $("cuerpoNo").innerHTML = r.no.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}<td>${x.faltan.join(" y ")}</td></tr>`).join("");
   } else {
-    $("cabSi").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Fecha y hora</th><th>Estado</th></tr>`;
+    $("cabSi").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}<th>Fecha</th><th>Hora</th><th>Estado</th></tr>`;
     $("cuerpoSi").innerHTML = r.si.map((x, i) => {
       const g = x.regs[0];
       return `<tr title="${esc(g.observacion || "")}"><td>${i + 1}</td><td>${esc(x.e.nombre)}${g.observacion ? " 📝" : ""}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}
-        <td style="white-space:nowrap">${fechaHora(g.fecha)}</td><td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span></td></tr>`;
+        <td style="white-space:nowrap">${new Date(g.fecha).toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})}</td><td style="white-space:nowrap">${horaTexto(g.fecha)}</td><td><span class="etiqueta e-${esc(g.estado_libro)}">${esc(g.estado_libro)}</span></td></tr>`;
     }).join("");
     $("cabNo").innerHTML = `<tr><th>N.°</th><th>Estudiante</th>${verGrado ? "<th>Grado</th>" : ""}</tr>`;
     $("cuerpoNo").innerHTML = r.no.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.e.nombre)}</td>${verGrado ? `<td>${esc(gradoTexto(x.e))}</td>` : ""}</tr>`).join("");
@@ -611,7 +614,7 @@ async function descargarPdf() {
   const areaTxt = r.area === "Ambas" ? "Comunicación y Matemática" : r.area;
   doc.text(`Área: ${areaTxt}    Grado: ${r.grado || "Todos"}    Sección: ${r.seccion || "Todas"}`, ancho / 2, 29, { align: "center" });
   doc.setFontSize(9); doc.setTextColor(110);
-  doc.text("Emitido: " + fechaLarga() + "    Responsable: " + ENCARGADO, ancho / 2, 34, { align: "center" });
+  doc.text("Emitido: " + fechaLarga(), ancho / 2, 34, { align: "center" });
 
   doc.setDrawColor(192, 39, 45); doc.setLineWidth(0.8); doc.line(14, 37, ancho - 14, 37);
 
@@ -625,8 +628,8 @@ async function descargarPdf() {
     cab = ["N.°", "Estudiante", ...(verGrado ? ["Grado"] : []), "Comunicación", "Matemática"];
     filas = r.si.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : []), x.regs[0].estado_libro + "\n" + fechaHora(x.regs[0].fecha), x.regs[1].estado_libro + "\n" + fechaHora(x.regs[1].fecha)]);
   } else {
-    cab = ["N.°", "Estudiante", ...(verGrado ? ["Grado"] : []), "Fecha y hora", "Estado", "Observación"];
-    filas = r.si.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : []), fechaHora(x.regs[0].fecha), x.regs[0].estado_libro, x.regs[0].observacion || ""]);
+    cab = ["N.°", "Estudiante", ...(verGrado ? ["Grado"] : []), "Fecha", "Hora", "Estado", "Observación"];
+    filas = r.si.map((x, i) => [i + 1, x.e.nombre, ...(verGrado ? [gradoTexto(x.e)] : []), new Date(x.regs[0].fecha).toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"}), horaTexto(x.regs[0].fecha), x.regs[0].estado_libro, x.regs[0].observacion || ""]);
   }
   doc.autoTable({
     startY: y + 2, head: [cab], body: filas.length ? filas : [["", "Nadie todavía"]],
@@ -657,7 +660,7 @@ async function descargarPdf() {
   doc.setDrawColor(80); doc.setLineWidth(0.3);
   doc.line(ancho / 2 - 35, y, ancho / 2 + 35, y);
   doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(60);
-  doc.text(ENCARGADO + " – Encargado de libros", ancho / 2, y + 5, { align: "center" });
+  doc.text("Encargado de libros", ancho / 2, y + 5, { align: "center" });
 
   // Numeración de páginas
   const paginas = doc.getNumberOfPages();
