@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Inventario Patrimonial | I.E. Daniel Alcides Carrión</title>
+<link rel="icon" href="insignia.png">
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--azul:#1f3a7a;--azul2:#2c4f9e;--rojo:#c0272d;--verde:#20a65a;--verde-osc:#11793c;--fondo:#f5f7fb;--borde:#cfd6e4;--texto:#1d2433;--gris:#7a8293;--amarillo:#f2b705}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Roboto,Inter,Arial,sans-serif;background:var(--fondo);color:var(--texto);min-height:100vh}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+button{cursor:pointer}
+
+/* acceso */
+#acceso{position:fixed;inset:0;background:linear-gradient(135deg,var(--azul),var(--azul2));display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+.caja-acceso{background:#fff;border-radius:18px;padding:30px;width:100%;max-width:360px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.caja-acceso img{width:76px;height:106px;object-fit:contain;margin-bottom:8px}
+.caja-acceso h1{font-size:21px;color:var(--azul)}
+.caja-acceso p{color:var(--gris);font-size:14px;margin:4px 0 18px}
+.caja-acceso input{width:100%;padding:14px;border:2px solid var(--borde);border-radius:12px;font-size:22px;text-align:center;letter-spacing:8px}
+.caja-acceso button{width:100%;margin-top:14px;padding:14px;background:var(--azul);color:#fff;border:none;border-radius:12px;font-weight:700;font-size:16px}
+#errorPin{color:var(--rojo);font-size:14px;margin-top:10px;min-height:20px}
+
+/* cabecera */
+.barra{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20}
+.barra img{width:36px;height:50px;object-fit:contain;background:#fff;border-radius:6px;padding:2px}
+.barra b{font-size:16px;line-height:1.2;display:block}
+.barra small{font-size:12px;opacity:.85}
+.tabs{margin-left:auto;display:flex;gap:6px}
+.tab{background:none;border:none;color:#fff;padding:9px 14px;border-radius:10px;font-size:14px;opacity:.8}
+.tab.activo{background:rgba(255,255,255,.22);opacity:1;font-weight:700}
+.franja{height:4px;background:linear-gradient(90deg,var(--rojo) 33%,#fff 33% 66%,var(--rojo) 66%)}
+.contenido{max-width:1200px;margin:0 auto;padding:18px}
+.vista{display:none}.vista.activa{display:block}
+
+/* registro */
+.registro{max-width:620px;margin:0 auto}
+.btn-escanear{width:100%;background:var(--azul);color:#fff;border:none;border-radius:16px;padding:20px;font-size:19px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 6px 16px rgba(31,58,122,.3)}
+.fila-codigo{display:flex;gap:8px;margin-top:12px}
+.fila-codigo input{flex:1;font-size:18px;font-weight:700;letter-spacing:1px}
+.aviso-codigo{margin-top:10px;padding:10px 14px;border-radius:10px;font-size:14px;font-weight:600;display:none}
+.aviso-codigo.nuevo{display:block;background:#e3f6ea;color:var(--verde-osc)}
+.aviso-codigo.existe{display:block;background:#fff4d6;color:#8a6100}
+.tarjeta{background:#fff;border-radius:14px;padding:16px;margin-top:14px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.tarjeta h3{font-size:15px;color:var(--azul);margin-bottom:10px}
+label{display:block;font-size:13px;font-weight:700;color:#3a4255;margin:10px 0 5px}
+label .op{font-weight:400;color:var(--gris)}
+input,select,textarea{width:100%;background:#fff;border:1.5px solid var(--borde);border-radius:10px;padding:11px 12px;font-size:15px;color:var(--texto)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul2);box-shadow:0 0 0 3px rgba(44,79,158,.15)}
+textarea{height:64px;resize:vertical}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.btn-sec{background:#fff;border:1.5px solid var(--borde);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--azul);font-weight:600;white-space:nowrap}
+.foto-caja{border:2px dashed var(--borde);border-radius:14px;min-height:150px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--gris);cursor:pointer;overflow:hidden;background:#fafbfd}
+.foto-caja img{width:100%;max-height:280px;object-fit:contain;background:#eef1f7}
+.foto-caja .ico{font-size:40px}
+.estados{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.estado{padding:10px 0;border-radius:10px;border:1.5px solid var(--borde);background:#fff;font-size:14px}
+.estado.sel{font-weight:700;color:#fff}
+.estado.sel[data-e="Nuevo"]{background:#2c7be5;border-color:#2c7be5}
+.estado.sel[data-e="Bueno"]{background:var(--verde);border-color:var(--verde)}
+.estado.sel[data-e="Regular"]{background:var(--amarillo);border-color:var(--amarillo);color:#3b2d00}
+.estado.sel[data-e="Malo"]{background:var(--rojo);border-color:var(--rojo)}
+.acciones{display:flex;gap:10px;margin:16px 0 30px}
+.guardar{flex:2;background:var(--verde);color:#fff;border:none;padding:16px;border-radius:12px;font-weight:700;font-size:17px}
+.guardar:disabled{opacity:.6}
+.limpiar{flex:1;background:#fff;border:1.5px solid var(--gris);color:#3a4255;padding:16px;border-radius:12px;font-weight:700}
+.contador{text-align:center;font-size:13px;color:var(--gris);margin-top:10px}
+
+/* lector */
+#lectorFondo{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:14px}
+#lectorFondo.ver{display:flex}
+#lector{width:100%;max-width:520px;background:#000;border-radius:14px;overflow:hidden}
+#lectorFondo p{color:#fff;text-align:center;font-size:15px}
+#lectorFondo button{background:#fff;border:none;border-radius:12px;padding:12px 26px;font-weight:700;font-size:15px}
+
+/* inventario */
+.cabecera{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.cabecera h2{font-size:22px;color:var(--azul)}
+.herramientas{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.herramientas input{flex:1;min-width:200px}
+.herramientas select{width:auto;min-width:200px}
+.resumen{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.res{flex:1;min-width:140px;border-radius:12px;padding:12px 16px;color:#fff}
+.res b{font-size:26px;display:block}
+.res small{font-size:12.5px;opacity:.95}
+.r1{background:var(--azul2)}.r2{background:var(--verde)}.r3{background:#8a6100}.r4{background:var(--rojo)}
+.btn-pdf{background:var(--rojo);color:#fff;border:none;padding:11px 18px;border-radius:10px;font-weight:700;font-size:14px}
+.tabla-caja{background:#fff;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.05);overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{background:#eef1f7;color:#3a4255;text-align:left;font-size:12.5px;padding:10px 12px;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align:middle}
+.cod{font-weight:700;font-family:Consolas,monospace;white-space:nowrap}
+.et{display:inline-block;font-size:12px;padding:3px 8px;border-radius:6px;font-weight:700}
+.et-Nuevo{background:#e2eefc;color:#1b5fbf}.et-Bueno{background:#e3f6ea;color:var(--verde-osc)}.et-Regular{background:#fff4d6;color:#8a6100}.et-Malo{background:#fde8e8;color:var(--rojo)}
+.mini{background:none;border:1px solid var(--borde);border-radius:8px;padding:5px 9px;font-size:13px;margin-right:4px}
+.mini.del{color:var(--rojo);border-color:#f1c4c6}
+.vacio{text-align:center;color:var(--gris);padding:30px}
+
+/* ventana foto */
+#fotoFondo{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:70;display:none;align-items:center;justify-content:center;padding:16px;flex-direction:column;gap:12px}
+#fotoFondo.ver{display:flex}
+#fotoFondo img{max-width:100%;max-height:80vh;border-radius:10px;background:#fff}
+#fotoFondo p{color:#fff}
+
+#aviso{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(140px);background:#1d2433;color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;z-index:200;transition:transform .3s;max-width:92%;text-align:center}
+#aviso.ver{transform:translateX(-50%) translateY(0)}
+#aviso.error{background:var(--rojo)}
+#cargando{position:fixed;inset:0;background:rgba(245,247,251,.85);display:none;align-items:center;justify-content:center;z-index:90;font-weight:700;color:var(--azul);flex-direction:column;gap:12px}
+#cargando.ver{display:flex}
+.rueda{width:42px;height:42px;border:4px solid #d6ddeb;border-top-color:var(--azul);border-radius:50%;animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+
+@media (max-width:700px){
+  .barra{flex-wrap:wrap;padding:10px 12px}
+  .tabs{width:100%;margin:0}
+  .tab{flex:1}
+  .contenido{padding:12px}
+  .herramientas select{width:100%}
+}
+</style>
+</head>
+<body>
+
+<div id="acceso">
+  <div class="caja-acceso">
+    <img src="insignia.png" alt="Insignia">
+    <h1>Inventario Patrimonial</h1>
+    <p>I.E. Daniel Alcides Carrión · Santa Cruz</p>
+    <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off">
+    <button id="btnEntrar">Ingresar</button>
+    <div id="errorPin"></div>
+  </div>
+</div>
+
+<header class="barra">
+  <img src="insignia.png" alt="">
+  <div><b>Inventario Patrimonial</b><small>Bienes muebles · I.E. Daniel Alcides Carrión</small></div>
+  <nav class="tabs">
+    <button class="tab activo" data-vista="registro">📷 Registrar</button>
+    <button class="tab" data-vista="inventario">📋 Inventario</button>
+  </nav>
+</header>
+<div class="franja"></div>
+
+<main class="contenido">
+
+  <!-- ================= REGISTRAR ================= -->
+  <section class="vista activa" id="vista-registro">
+    <div class="registro">
+      <button class="btn-escanear" id="btnEscanear">📷 Escanear código patrimonial</button>
+      <div class="fila-codigo">
+        <input id="codigo" placeholder="o escribe el código aquí" autocomplete="off" inputmode="numeric">
+        <button class="btn-sec" id="btnBuscar">🔍 Buscar</button>
+      </div>
+      <div class="aviso-codigo" id="avisoCodigo"></div>
+
+      <div class="tarjeta">
+        <h3>📷 Foto del bien</h3>
+        <label class="foto-caja" id="fotoCaja" for="inputFoto">
+          <span class="ico">📸</span><span>Toca aquí para tomar la foto</span>
+        </label>
+        <input type="file" id="inputFoto" accept="image/*" capture="environment" hidden>
+      </div>
+
+      <div class="tarjeta">
+        <h3>📦 Datos del bien</h3>
+        <label>Denominación *</label>
+        <input id="denominacion" list="listaDenominacion" placeholder="Ej.: Computadora personal portátil" autocomplete="off">
+        <div class="dos">
+          <div><label>Marca</label><input id="marca" list="listaMarcas" autocomplete="off"></div>
+          <div><label>Modelo</label><input id="modelo" autocomplete="off"></div>
+          <div><label>Color</label><input id="color" list="listaColores" autocomplete="off"></div>
+          <div><label>Dimensiones <span class="op">(opcional)</span></label><input id="dimensiones" placeholder="Ej.: 120x60x75 cm" autocomplete="off"></div>
+        </div>
+        <label>Serie</label>
+        <div class="fila-codigo" style="margin-top:0">
+          <input id="serie" autocomplete="off" style="font-size:15px;font-weight:400;letter-spacing:0">
+          <button class="btn-sec" id="btnEscanearSerie" title="Escanear el código de barras de la serie">📷</button>
+        </div>
+        <label>Estado de conservación *</label>
+        <div class="estados">
+          <button type="button" class="estado" data-e="Nuevo">Nuevo</button>
+          <button type="button" class="estado" data-e="Bueno">Bueno</button>
+          <button type="button" class="estado" data-e="Regular">Regular</button>
+          <button type="button" class="estado" data-e="Malo">Malo</button>
+        </div>
+      </div>
+
+      <div class="tarjeta">
+        <h3>💰 Datos contables</h3>
+        <div class="dos">
+          <div><label>Cuenta contable</label><input id="cuenta" list="listaCuentas" autocomplete="off" inputmode="numeric"></div>
+          <div><label>Causal de alta</label>
+            <select id="causal">
+              <option value="">— Elegir —</option>
+              <option>Compra</option><option>Donación</option><option>Transferencia</option>
+              <option>Reposición</option><option>Fabricación</option><option>Saneamiento</option><option>Otro</option>
+            </select></div>
+          <div><label>Valor neto (S/)</label><input id="valorNeto" type="number" step="0.01" min="0" inputmode="decimal"></div>
+          <div><label>Valor tasación (S/)</label><input id="valorTasacion" type="number" step="0.01" min="0" inputmode="decimal"></div>
+        </div>
+      </div>
+
+      <div class="tarjeta">
+        <h3>📍 Ubicación física</h3>
+        <label>Ambiente *</label>
+        <input id="ubicacion" list="listaUbicaciones" placeholder="Ej.: Aula de Innovación" autocomplete="off">
+        <label>Observación <span class="op">(opcional)</span></label>
+        <textarea id="observacion" maxlength="250" placeholder="Ej.: pantalla con rayones, falta etiqueta..."></textarea>
+      </div>
+
+      <div class="acciones">
+        <button class="guardar" id="btnGuardar">✔ Guardar bien</button>
+        <button class="limpiar" id="btnLimpiar">Nuevo</button>
+      </div>
+      <div class="contador" id="contador"></div>
+    </div>
+  </section>
+
+  <!-- ================= INVENTARIO ================= -->
+  <section class="vista" id="vista-inventario">
+    <div class="cabecera">
+      <h2>Inventario de bienes</h2>
+      <button class="btn-pdf" id="btnPdf">📄 Descargar ficha PDF</button>
+    </div>
+    <div class="herramientas">
+      <input id="buscar" type="search" placeholder="🔍 Buscar por código, nombre, marca o serie..." autocomplete="off">
+      <select id="filtroUbicacion"></select>
+      <button class="btn-sec" id="btnActualizar">🔄 Actualizar</button>
+    </div>
+    <div class="resumen">
+      <div class="res r1"><b id="rTotal">0</b><small>Bienes</small></div>
+      <div class="res r2"><b id="rBuenos">0</b><small>Nuevos / buenos</small></div>
+      <div class="res r3"><b id="rRegular">0</b><small>Regulares</small></div>
+      <div class="res r4"><b id="rMalos">0</b><small>Malos</small></div>
+      <div class="res r1" style="background:#3a4255"><b id="rValor">S/ 0.00</b><small>Valor neto total</small></div>
+    </div>
+    <div class="tabla-caja">
+      <table>
+        <thead><tr><th>N.°</th><th>Código</th><th>Denominación</th><th>Marca</th><th>Modelo</th><th>Serie</th><th>Estado</th><th>Ubicación</th><th>Valor neto</th><th></th></tr></thead>
+        <tbody id="cuerpo"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<datalist id="listaDenominacion"></datalist>
+<datalist id="listaMarcas"></datalist>
+<datalist id="listaColores"></datalist>
+<datalist id="listaCuentas"></datalist>
+<datalist id="listaUbicaciones"></datalist>
+
+<div id="lectorFondo">
+  <p id="lectorTexto">Apunta al código de barras de la etiqueta</p>
+  <div id="lector"></div>
+  <button id="btnCerrarLector">Cancelar</button>
+</div>
+<div id="fotoFondo"><img id="fotoGrande" alt=""><p id="fotoTexto"></p><button class="btn-sec" id="btnCerrarFoto">Cerrar</button></div>
+<div id="cargando"><div class="rueda"></div><span id="cargandoTexto">Cargando...</span></div>
+<div id="aviso"></div>
+
+<script>
+/* =====================================================
+   CONFIGURACIÓN
+   ===================================================== */
+const SUPABASE_URL = "https://glgmttpaqheuvqplbjrl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_MX3PWni7cZ3hF7JqtFXb9A_Ee0iwIIb";
+const PIN_ACCESO = "2026";
+const COLEGIO = "I.E. DANIEL ALCIDES CARRIÓN – SANTA CRUZ";
+const COLUMNAS = "id,codigo_patrimonial,denominacion,marca,modelo,color,dimensiones,serie,estado,cuenta_contable,valor_neto,causal_alta,valor_tasacion,ubicacion,observacion,creado,actualizado";
+
+const DENOMINACIONES = ["Computadora personal portátil","Unidad central de proceso (CPU)","Monitor plano","Teclado","Mouse","Impresora","Proyector multimedia","Ecran / pantalla para proyección","Televisor","Parlante / equipo de sonido","Micrófono","Laptop XO","Tablet","Router","Switch","Estabilizador","Carpeta unipersonal","Silla","Mesa","Escritorio","Pizarra acrílica","Armario de metal","Armario de madera","Estante","Archivador","Ventilador","Extintor","Botiquín"];
+const MARCAS = ["HP","Lenovo","Dell","Acer","Asus","Samsung","LG","Epson","Canon","Brother","Sony","Panasonic","Advance","Halion","Teros","Microsoft","Genérico"];
+const COLORES = ["Negro","Blanco","Gris","Plateado","Azul","Rojo","Verde","Marrón","Beige","Amarillo","Naranja"];
+const UBICACIONES = ["Dirección","Subdirección","Secretaría","Aula de Innovación Pedagógica","Centro de Recursos Tecnológicos","Biblioteca","Laboratorio","Sala de profesores","Auxiliaría","Almacén","Aula 1.° A","Aula 1.° B","Aula 2.° A","Aula 2.° B","Aula 3.° A","Aula 3.° B","Aula 4.° A","Aula 4.° B","Aula 5.° A","Aula 5.° B"];
+
+let bienes = [];
+let estado = "Bueno";
+let fotoNueva = null;       // dataURL si se tomó foto nueva
+let editando = null;        // registro existente
+let lector = null, destinoLector = null;
+
+const $ = id => document.getElementById(id);
+
+/* =====================================================
+   UTILIDADES
+   ===================================================== */
+function cab(extra) {
+  return Object.assign({ apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, extra || {});
+}
+function esc(t) { return String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function norm(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(); }
+function soles(n) { return n == null || n === "" ? "" : "S/ " + Number(n).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function aviso(t, err) {
+  const a = $("aviso"); a.textContent = t; a.className = err ? "ver error" : "ver";
+  clearTimeout(a._t); a._t = setTimeout(() => a.className = err ? "error" : "", err ? 6000 : 2600);
+}
+function cargando(si, txt) { $("cargandoTexto").textContent = txt || "Cargando..."; $("cargando").classList.toggle("ver", si); }
+function guardarLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function leerLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+async function error(resp) {
+  const t = await resp.text();
+  if (t.includes("PGRST205")) throw new Error("La tabla BIENES no existe en Supabase.");
+  throw new Error("Error " + resp.status + ": " + t.slice(0, 160));
+}
+function llenarDatalist(id, base, extra) {
+  const s = new Set([...base, ...extra.filter(Boolean)]);
+  $(id).innerHTML = [...s].map(v => `<option value="${esc(v)}">`).join("");
+}
+
+/* =====================================================
+   DATOS
+   ===================================================== */
+async function cargarBienes() {
+  cargando(true);
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/bienes?select=" + COLUMNAS + "&order=ubicacion.asc,codigo_patrimonial.asc", { headers: cab() });
+    if (!r.ok) await error(r);
+    bienes = await r.json();
+    actualizarListas();
+    pintarInventario();
+    pintarContador();
+  } catch (e) { aviso(e.message || "No se pudo conectar. Revisa tu internet.", true); }
+  finally { cargando(false); }
+}
+function actualizarListas() {
+  llenarDatalist("listaDenominacion", DENOMINACIONES, bienes.map(b => b.denominacion));
+  llenarDatalist("listaMarcas", MARCAS, bienes.map(b => b.marca));
+  llenarDatalist("listaColores", COLORES, bienes.map(b => b.color));
+  llenarDatalist("listaCuentas", [], bienes.map(b => b.cuenta_contable));
+  llenarDatalist("listaUbicaciones", UBICACIONES, bienes.map(b => b.ubicacion));
+  const sel = $("filtroUbicacion"), prev = sel.value;
+  const ubis = [...new Set(bienes.map(b => b.ubicacion))].sort();
+  sel.innerHTML = `<option value="">📍 Todos los ambientes</option>` + ubis.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
+  if (ubis.includes(prev)) sel.value = prev;
+}
+
+/* =====================================================
+   LECTOR DE CÓDIGO DE BARRAS
+   ===================================================== */
+async function abrirLector(destino) {
+  if (!window.Html5Qrcode) { aviso("No cargó el lector. Revisa tu internet y recarga.", true); return; }
+  destinoLector = destino;
+  $("lectorTexto").textContent = destino === "serie" ? "Apunta al código de barras de la SERIE" : "Apunta al código de barras de la etiqueta patrimonial";
+  $("lectorFondo").classList.add("ver");
+  const F = window.Html5QrcodeSupportedFormats;
+  lector = new Html5Qrcode("lector", {
+    formatsToSupport: [F.CODE_128, F.CODE_39, F.CODE_93, F.EAN_13, F.EAN_8, F.ITF, F.UPC_A, F.CODABAR, F.QR_CODE, F.DATA_MATRIX],
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+    verbose: false
+  });
+  try {
+    await lector.start({ facingMode: "environment" },
+      { fps: 12, qrbox: (w, h) => ({ width: Math.min(w * 0.9, 380), height: Math.min(h * 0.45, 170) }) },
+      texto => leido(texto), () => {});
+  } catch (e) {
+    cerrarLector();
+    aviso("No se pudo abrir la cámara. Da permiso a la cámara o escribe el código.", true);
+  }
+}
+async function cerrarLector() {
+  $("lectorFondo").classList.remove("ver");
+  if (lector) { try { await lector.stop(); } catch (e) {} try { lector.clear(); } catch (e) {} lector = null; }
+}
+async function leido(texto) {
+  const valor = String(texto).trim();
+  if (navigator.vibrate) navigator.vibrate(120);
+  const destino = destinoLector;
+  await cerrarLector();
+  if (destino === "serie") { $("serie").value = valor; aviso("Serie leída: " + valor); }
+  else { $("codigo").value = valor; buscarCodigo(); }
+}
+
+/* =====================================================
+   REGISTRO
+   ===================================================== */
+function buscarCodigo() {
+  const codigo = $("codigo").value.trim();
+  if (!codigo) { aviso("Escanea o escribe el código patrimonial.", true); return; }
+  const b = bienes.find(x => x.codigo_patrimonial === codigo);
+  if (b) {
+    cargarEnFormulario(b);
+    $("avisoCodigo").className = "aviso-codigo existe";
+    $("avisoCodigo").textContent = "⚠️ Este bien ya está registrado (" + b.ubicacion + "). Puedes corregir sus datos.";
+  } else {
+    const codigoGuardado = codigo;
+    limpiar(true);
+    $("codigo").value = codigoGuardado;
+    $("avisoCodigo").className = "aviso-codigo nuevo";
+    $("avisoCodigo").textContent = "✅ Código " + codigo + " — bien nuevo. Toma la foto y completa los datos.";
+  }
+}
+function elegirEstado(e) {
+  estado = e;
+  document.querySelectorAll(".estado").forEach(b => b.classList.toggle("sel", b.dataset.e === e));
+}
+function mostrarFoto(src) {
+  $("fotoCaja").innerHTML = src ? `<img src="${src}" alt="Foto del bien">` : `<span class="ico">📸</span><span>Toca aquí para tomar la foto</span>`;
+}
+async function cargarEnFormulario(b) {
+  editando = b; fotoNueva = null;
+  $("codigo").value = b.codigo_patrimonial;
+  $("denominacion").value = b.denominacion || "";
+  $("marca").value = b.marca || ""; $("modelo").value = b.modelo || "";
+  $("color").value = b.color || ""; $("dimensiones").value = b.dimensiones || "";
+  $("serie").value = b.serie || ""; $("cuenta").value = b.cuenta_contable || "";
+  $("causal").value = b.causal_alta || ""; $("valorNeto").value = b.valor_neto ?? "";
+  $("valorTasacion").value = b.valor_tasacion ?? ""; $("ubicacion").value = b.ubicacion || "";
+  $("observacion").value = b.observacion || "";
+  elegirEstado(b.estado || "Bueno");
+  $("btnGuardar").textContent = "✔ Guardar cambios";
+  mostrarFoto(null);
+  $("fotoCaja").innerHTML = `<span class="ico">⏳</span><span>Cargando foto...</span>`;
+  const foto = await traerFoto(b.codigo_patrimonial);
+  if (editando === b) mostrarFoto(foto);
+}
+function limpiar(mantenerUbicacion) {
+  editando = null; fotoNueva = null;
+  ["codigo","denominacion","marca","modelo","color","dimensiones","serie","cuenta","valorNeto","valorTasacion","observacion"].forEach(id => $(id).value = "");
+  $("causal").value = "";
+  if (!mantenerUbicacion) $("ubicacion").value = leerLocal("inv_ubicacion") || "";
+  elegirEstado("Bueno");
+  mostrarFoto(null);
+  $("avisoCodigo").className = "aviso-codigo";
+  $("btnGuardar").textContent = "✔ Guardar bien";
+}
+async function traerFoto(codigo) {
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/bienes?select=foto&codigo_patrimonial=eq." + encodeURIComponent(codigo), { headers: cab() });
+    const d = await r.json();
+    return d[0] && d[0].foto ? d[0].foto : null;
+  } catch (e) { return null; }
+}
+/* Reduce la foto para que pese poco (~100 KB) */
+function comprimir(archivo) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    const url = URL.createObjectURL(archivo);
+    img.onload = () => {
+      const max = 1100, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", 0.62));
+    };
+    img.onerror = () => mal(new Error("No se pudo leer la foto."));
+    img.src = url;
+  });
+}
+function numero(v) { return v === "" || v == null ? null : Number(v); }
+
+async function guardar() {
+  const codigo = $("codigo").value.trim();
+  const datos = {
+    codigo_patrimonial: codigo,
+    denominacion: $("denominacion").value.trim(),
+    marca: $("marca").value.trim() || null,
+    modelo: $("modelo").value.trim() || null,
+    color: $("color").value.trim() || null,
+    dimensiones: $("dimensiones").value.trim() || null,
+    serie: $("serie").value.trim() || null,
+    estado: estado,
+    cuenta_contable: $("cuenta").value.trim() || null,
+    valor_neto: numero($("valorNeto").value),
+    causal_alta: $("causal").value || null,
+    valor_tasacion: numero($("valorTasacion").value),
+    ubicacion: $("ubicacion").value.trim(),
+    observacion: $("observacion").value.trim() || null,
+    actualizado: new Date().toISOString()
+  };
+  if (!datos.codigo_patrimonial) return aviso("Falta el código patrimonial.", true);
+  if (!datos.denominacion) return aviso("Falta la denominación del bien.", true);
+  if (!datos.ubicacion) return aviso("Falta el ambiente (ubicación física).", true);
+  if (fotoNueva) datos.foto = fotoNueva;
+  if (!editando && bienes.some(b => b.codigo_patrimonial === codigo)) {
+    if (!confirm("El código " + codigo + " ya existe. ¿Reemplazar sus datos?")) return;
+  }
+
+  $("btnGuardar").disabled = true;
+  cargando(true, "Guardando...");
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/bienes?on_conflict=codigo_patrimonial&select=" + COLUMNAS, {
+      method: "POST",
+      headers: cab({ Prefer: "resolution=merge-duplicates,return=representation" }),
+      body: JSON.stringify(datos)
+    });
+    if (!r.ok) await error(r);
+    const [g] = await r.json();
+    const i = bienes.findIndex(b => b.codigo_patrimonial === g.codigo_patrimonial);
+    if (i >= 0) bienes[i] = g; else bienes.push(g);
+    bienes.sort((a, b) => a.ubicacion.localeCompare(b.ubicacion) || a.codigo_patrimonial.localeCompare(b.codigo_patrimonial));
+    guardarLocal("inv_ubicacion", g.ubicacion);
+    aviso("✅ Guardado: " + g.denominacion + " (" + g.codigo_patrimonial + ")");
+    actualizarListas(); pintarInventario();
+    limpiar(true);
+    pintarContador();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } catch (e) { aviso(e.message, true); }
+  finally { $("btnGuardar").disabled = false; cargando(false); }
+}
+function pintarContador() {
+  const u = $("ubicacion").value.trim();
+  const n = bienes.filter(b => b.ubicacion === u).length;
+  $("contador").textContent = u ? `📍 ${u}: ${n} bien(es) registrados · Total del colegio: ${bienes.length}` : `Total registrados: ${bienes.length}`;
+}
+
+/* =====================================================
+   INVENTARIO
+   ===================================================== */
+function filtrados() {
+  const u = $("filtroUbicacion").value;
+  const p = norm($("buscar").value).split(/\s+/).filter(Boolean);
+  return bienes.filter(b => (!u || b.ubicacion === u) &&
+    p.every(w => norm([b.codigo_patrimonial, b.denominacion, b.marca, b.modelo, b.serie, b.color].join(" ")).includes(w)));
+}
+function pintarInventario() {
+  const lista = filtrados();
+  $("rTotal").textContent = lista.length;
+  $("rBuenos").textContent = lista.filter(b => b.estado === "Nuevo" || b.estado === "Bueno").length;
+  $("rRegular").textContent = lista.filter(b => b.estado === "Regular").length;
+  $("rMalos").textContent = lista.filter(b => b.estado === "Malo").length;
+  $("rValor").textContent = soles(lista.reduce((s, b) => s + Number(b.valor_neto || 0), 0));
+  $("cuerpo").innerHTML = lista.length ? lista.map((b, i) => `
+    <tr>
+      <td>${i + 1}</td><td class="cod">${esc(b.codigo_patrimonial)}</td><td>${esc(b.denominacion)}</td>
+      <td>${esc(b.marca || "")}</td><td>${esc(b.modelo || "")}</td><td>${esc(b.serie || "")}</td>
+      <td><span class="et et-${esc(b.estado)}">${esc(b.estado)}</span></td><td>${esc(b.ubicacion)}</td>
+      <td style="white-space:nowrap">${soles(b.valor_neto)}</td>
+      <td style="white-space:nowrap">
+        <button class="mini" data-acc="foto" data-cod="${esc(b.codigo_patrimonial)}" title="Ver foto">📷</button>
+        <button class="mini" data-acc="editar" data-cod="${esc(b.codigo_patrimonial)}" title="Editar">✏️</button>
+        <button class="mini del" data-acc="borrar" data-cod="${esc(b.codigo_patrimonial)}" title="Eliminar">🗑</button>
+      </td>
+    </tr>`).join("") : `<tr><td colspan="10" class="vacio">No hay bienes registrados${$("filtroUbicacion").value ? " en este ambiente" : ""}.</td></tr>`;
+}
+async function verFoto(codigo) {
+  const b = bienes.find(x => x.codigo_patrimonial === codigo);
+  $("fotoTexto").textContent = "Cargando foto...";
+  $("fotoGrande").removeAttribute("src");
+  $("fotoFondo").classList.add("ver");
+  const f = await traerFoto(codigo);
+  if (f) { $("fotoGrande").src = f; $("fotoTexto").textContent = b.denominacion + " · " + codigo; }
+  else $("fotoTexto").textContent = "Este bien no tiene foto.";
+}
+async function borrar(codigo) {
+  const b = bienes.find(x => x.codigo_patrimonial === codigo);
+  if (!confirm("¿Eliminar del inventario?\n\n" + codigo + " – " + b.denominacion + "\n\nEsta acción no se puede deshacer.")) return;
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/bienes?codigo_patrimonial=eq." + encodeURIComponent(codigo), { method: "DELETE", headers: cab() });
+    if (!r.ok) await error(r);
+    bienes = bienes.filter(x => x.codigo_patrimonial !== codigo);
+    actualizarListas(); pintarInventario(); pintarContador();
+    aviso("Bien eliminado.");
+  } catch (e) { aviso(e.message, true); }
+}
+
+/* =====================================================
+   PDF CON EL FORMATO OFICIAL
+   ===================================================== */
+async function insignia() {
+  try {
+    const b = await (await fetch("insignia.png")).blob();
+    return await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+  } catch (e) { return null; }
+}
+async function descargarPdf() {
+  if (!window.jspdf) return aviso("No cargó la herramienta de PDF. Recarga la página.", true);
+  const lista = filtrados();
+  if (!lista.length) return aviso("No hay bienes para imprimir.", true);
+  const ubic = $("filtroUbicacion").value;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+  const W = doc.internal.pageSize.getWidth();
+  const logo = await insignia();
+
+  const encabezado = () => {
+    if (logo) { try { doc.addImage(logo, "PNG", 12, 8, 13, 18); } catch (e) {} }
+    doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(0);
+    doc.text("FORMATO DE FICHA DE DESCRIPCIÓN DE LOS BIENES MUEBLES PATRIMONIALES", W / 2, 13, { align: "center" });
+    const tw = doc.getTextWidth("FORMATO DE FICHA DE DESCRIPCIÓN DE LOS BIENES MUEBLES PATRIMONIALES");
+    doc.setLineWidth(0.3); doc.line(W / 2 - tw / 2, 14, W / 2 + tw / 2, 14);
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
+    doc.text("Institución Educativa: " + COLEGIO, 30, 21);
+    doc.text("Ubicación / ambiente: " + (ubic || "Todos los ambientes"), 30, 26);
+    doc.text("Fecha: " + new Date().toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" }), W - 12, 21, { align: "right" });
+    doc.text("Total de bienes: " + lista.length, W - 12, 26, { align: "right" });
+  };
+
+  const h = { halign: "center", valign: "middle" };
+  doc.autoTable({
+    startY: 30,
+    margin: { left: 10, right: 10, top: 30 },
+    head: [
+      [{ content: "N°", rowSpan: 2, styles: h }, { content: "Código patrimonial", rowSpan: 2, styles: h }, { content: "Denominación", rowSpan: 2, styles: h },
+       { content: "Detalle técnico", colSpan: 5, styles: h },
+       { content: "Estado de conservación", rowSpan: 2, styles: h }, { content: "Cuenta contable", rowSpan: 2, styles: h }, { content: "Valor neto", rowSpan: 2, styles: h },
+       { content: "Causal de alta", rowSpan: 2, styles: h }, { content: "Valor tasación", rowSpan: 2, styles: h }, { content: "Ubicación física", rowSpan: 2, styles: h }],
+      ["Marca", "Modelo", "Color", "Dimensiones", "Serie"].map(t => ({ content: t, styles: h }))
+    ],
+    body: lista.map((b, i) => [i + 1, b.codigo_patrimonial, b.denominacion, b.marca || "", b.modelo || "", b.color || "", b.dimensiones || "", b.serie || "",
+      b.estado, b.cuenta_contable || "", b.valor_neto != null ? Number(b.valor_neto).toFixed(2) : "", b.causal_alta || "",
+      b.valor_tasacion != null ? Number(b.valor_tasacion).toFixed(2) : "", b.ubicacion]),
+    theme: "grid",
+    styles: { fontSize: 7.5, cellPadding: 1.4, lineColor: [0, 0, 0], lineWidth: 0.2, textColor: 0 },
+    headStyles: { fillColor: [235, 238, 245], textColor: 0, fontStyle: "bold", fontSize: 7.5 },
+    columnStyles: { 0: { cellWidth: 8, halign: "center" }, 1: { cellWidth: 22 }, 2: { cellWidth: 34 }, 10: { halign: "right" }, 12: { halign: "right" } },
+    didDrawPage: encabezado
+  });
+
+  let y = doc.lastAutoTable.finalY + 24;
+  if (y > 190) { doc.addPage(); encabezado(); y = 60; }
+  doc.setLineWidth(0.3); doc.setFontSize(9);
+  [[W * 0.25, "Responsable del inventario"], [W * 0.75, "Director(a) de la I.E."]].forEach(([x, t]) => {
+    doc.line(x - 32, y, x + 32, y); doc.text(t, x, y + 5, { align: "center" });
+  });
+  const n = doc.getNumberOfPages();
+  for (let p = 1; p <= n; p++) { doc.setPage(p); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Página ${p} de ${n}`, W - 12, 203, { align: "right" }); }
+
+  const nombre = ("Ficha_bienes_" + (ubic || "Todos")).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9_-]+/g, "_");
+  doc.save(nombre + ".pdf");
+}
+
+/* =====================================================
+   EVENTOS
+   ===================================================== */
+function entrar() {
+  if ($("pin").value === PIN_ACCESO) {
+    try { sessionStorage.setItem("inv_ok", "1"); } catch (e) {}
+    $("acceso").style.display = "none"; cargarBienes();
+  } else { $("errorPin").textContent = "PIN incorrecto."; $("pin").value = ""; }
+}
+$("btnEntrar").onclick = entrar;
+$("pin").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("activo", x === b));
+  document.querySelectorAll(".vista").forEach(v => v.classList.toggle("activa", v.id === "vista-" + b.dataset.vista));
+});
+$("btnEscanear").onclick = () => abrirLector("codigo");
+$("btnEscanearSerie").onclick = () => abrirLector("serie");
+$("btnCerrarLector").onclick = cerrarLector;
+$("btnBuscar").onclick = buscarCodigo;
+$("codigo").addEventListener("keydown", e => { if (e.key === "Enter") buscarCodigo(); });
+$("inputFoto").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { fotoNueva = await comprimir(f); mostrarFoto(fotoNueva); } catch (err) { aviso(err.message, true); }
+  e.target.value = "";
+};
+document.querySelectorAll(".estado").forEach(b => b.onclick = () => elegirEstado(b.dataset.e));
+$("btnGuardar").onclick = guardar;
+$("btnLimpiar").onclick = () => limpiar(true);
+$("ubicacion").addEventListener("input", pintarContador);
+$("buscar").addEventListener("input", pintarInventario);
+$("filtroUbicacion").onchange = pintarInventario;
+$("btnActualizar").onclick = cargarBienes;
+$("btnPdf").onclick = descargarPdf;
+$("cuerpo").addEventListener("click", e => {
+  const b = e.target.closest("button[data-acc]"); if (!b) return;
+  const cod = b.dataset.cod;
+  if (b.dataset.acc === "foto") verFoto(cod);
+  if (b.dataset.acc === "borrar") borrar(cod);
+  if (b.dataset.acc === "editar") {
+    const reg = bienes.find(x => x.codigo_patrimonial === cod);
+    document.querySelector('.tab[data-vista="registro"]').click();
+    cargarEnFormulario(reg);
+    $("avisoCodigo").className = "aviso-codigo existe";
+    $("avisoCodigo").textContent = "✏️ Editando " + cod + ". Corrige y guarda.";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+});
+$("btnCerrarFoto").onclick = () => $("fotoFondo").classList.remove("ver");
+$("fotoFondo").addEventListener("click", e => { if (e.target.id === "fotoFondo") $("fotoFondo").classList.remove("ver"); });
+
+limpiar(false);
+let ok = false; try { ok = sessionStorage.getItem("inv_ok") === "1"; } catch (e) {}
+if (ok) { $("acceso").style.display = "none"; cargarBienes(); } else $("pin").focus();
+</script>
+</body>
+</html>
