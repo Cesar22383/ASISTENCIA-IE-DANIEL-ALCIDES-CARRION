@@ -347,9 +347,9 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
           <div><label>Color</label><input id="color" list="listaColores" autocomplete="off"></div>
           <div><label>Dimensiones <span class="op">(opcional)</span></label><input id="dimensiones" placeholder="Ej.: 120x60x75 cm" autocomplete="off"></div>
         </div>
-        <label>Serie anterior <span class="op">(de fábrica o de la institución donante)</span></label>
+        <label>Serie</label>
         <div class="fila-codigo" style="margin-top:0">
-          <input id="serie" autocomplete="off" style="font-size:15px;font-weight:400;letter-spacing:0" placeholder="Si tiene. La serie de la I.E. será su código DAC">
+          <input id="serie" autocomplete="off" style="font-size:15px;font-weight:400;letter-spacing:0" placeholder="Si no tiene, se le asigna su código DAC">
           <button class="btn-sec" id="btnEscanearSerie" title="Escanear el código de barras de la serie">📷</button>
         </div>
         <label>Estado de conservación *</label>
@@ -511,7 +511,7 @@ const FUNCION_IA = SUPABASE_URL + "/functions/v1/analizar-bien";
 const SIN_SERIE = "SIN SERIE";
 const TEXTOS_RANURA = ["Bien completo", "Etiqueta 1", "Etiqueta 2"];
 const COLEGIO = "I.E. DANIEL ALCIDES CARRIÓN – SANTA CRUZ";
-const COLUMNAS = "id,codigo_dac,procedencia,serie_anterior,anio_adquisicion,precio_referencial,codigo_patrimonial,denominacion,marca,modelo,color,dimensiones,serie,estado,cuenta_contable,valor_neto,causal_alta,valor_tasacion,ubicacion,observacion,creado,actualizado";
+const COLUMNAS = "id,codigo_dac,procedencia,anio_adquisicion,precio_referencial,codigo_patrimonial,denominacion,marca,modelo,color,dimensiones,serie,estado,cuenta_contable,valor_neto,causal_alta,valor_tasacion,ubicacion,observacion,creado,actualizado";
 
 const DENOMINACIONES = ["Computadora personal portátil","Unidad central de proceso (CPU)","Monitor plano","Teclado","Mouse","Impresora","Proyector multimedia","Ecran / pantalla para proyección","Televisor","Parlante / equipo de sonido","Micrófono","Laptop XO","Tablet","Router","Switch","Estabilizador","Carpeta unipersonal","Silla","Mesa","Escritorio","Pizarra acrílica","Armario de metal","Armario de madera","Estante","Archivador","Ventilador","Extintor","Botiquín"];
 const MARCAS = ["HP","Lenovo","Dell","Acer","Asus","Samsung","LG","Epson","Canon","Brother","Sony","Panasonic","Advance","Halion","Teros","Microsoft","Genérico"];
@@ -741,7 +741,7 @@ async function analizarFotos() {
   if (datos) {
     estadoIA("listo", "✅ Listo. Revisa los campos en <b>verde</b> y presiona <b>Guardar</b>." +
       (leidos.length ? "<br>📊 Leído del código de barras: " + leidos.join(", ") + "." : "") +
-      "<br>🏷️ Al guardar se le asignará su <b>código DAC</b>, que también será su <b>serie</b> de la I.E." + ($("serie").value.trim() ? " La serie anterior se guarda aparte." : "") +
+      "<br>🏷️ Al guardar se le asignará su <b>código DAC</b> automáticamente" + (!$("serie").value.trim() ? " (también como <b>serie</b>, porque no tiene serie del fabricante)." : ".") +
       (existe ? "<br>⚠️ El código patrimonial " + esc(cod) + " ya está registrado como <b>" + esc(existe.codigo_dac) + "</b> (" + esc(existe.ubicacion) + "). Usa <b>Verificar</b> para abrirlo." : ""));
   } else {
     estadoIA("error", "⚠️ La IA no respondió: " + esc(errorIA) +
@@ -843,7 +843,7 @@ async function cargarEnFormulario(b) {
   $("denominacion").value = b.denominacion || "";
   $("marca").value = b.marca || ""; $("modelo").value = b.modelo || "";
   $("color").value = b.color || ""; $("dimensiones").value = b.dimensiones || "";
-  $("serie").value = b.serie_anterior || ""; $("cuenta").value = b.cuenta_contable || "";
+  $("serie").value = b.serie || ""; $("cuenta").value = b.cuenta_contable || "";
   $("causal").value = b.causal_alta || ""; $("valorNeto").value = b.valor_neto ?? "";
   $("procedencia").value = b.procedencia || "";
   $("valorTasacion").value = b.valor_tasacion ?? ""; $("ubicacion").value = b.ubicacion || "";
@@ -917,7 +917,7 @@ async function guardar() {
     modelo: $("modelo").value.trim() || null,
     color: $("color").value.trim() || null,
     dimensiones: $("dimensiones").value.trim() || null,
-    serie_anterior: $("serie").value.trim() || null,
+    serie: $("serie").value.trim() || null,
     estado: estado,
     cuenta_contable: $("cuenta").value.trim() || null,
     valor_neto: numero($("valorNeto").value),
@@ -1075,7 +1075,7 @@ function filtrados() {
   const u = $("filtroUbicacion").value;
   const p = norm($("buscar").value).split(/\s+/).filter(Boolean);
   return bienes.filter(b => (!u || b.ubicacion === u) &&
-    p.every(w => norm([b.codigo_dac, b.codigo_patrimonial, b.denominacion, b.marca, b.modelo, b.serie, b.serie_anterior, b.color].join(" ")).includes(w)));
+    p.every(w => norm([b.codigo_dac, b.codigo_patrimonial, b.denominacion, b.marca, b.modelo, b.serie, b.color].join(" ")).includes(w)));
 }
 function pintarInventario() {
   const lista = filtrados();
@@ -1087,7 +1087,7 @@ function pintarInventario() {
   $("cuerpo").innerHTML = lista.length ? lista.map((b, i) => `
     <tr>
       <td>${i + 1}</td><td><span class="cod-dac">${esc(b.codigo_dac || "—")}</span>${b.codigo_patrimonial ? `<span class="cod-ant">Ant.: ${esc(b.codigo_patrimonial)}</span>` : ""}${b.procedencia ? `<span class="cod-ant" style="font-family:inherit">${esc(b.causal_alta || "")} · ${esc(b.procedencia)}</span>` : ""}</td><td>${esc(b.denominacion)}</td>
-      <td>${esc(b.marca || "")}</td><td>${esc(b.modelo || "")}</td><td>${esc(b.serie || b.codigo_dac || "")}${b.serie_anterior ? `<span class="cod-ant">Ant.: ${esc(b.serie_anterior)}</span>` : ""}</td>
+      <td>${esc(b.marca || "")}</td><td>${esc(b.modelo || "")}</td><td>${esc(b.serie || "")}</td>
       <td><span class="et et-${esc(b.estado)}">${esc(b.estado)}</span></td><td>${esc(b.ubicacion)}</td>
       <td style="white-space:nowrap">${soles(b.valor_neto)}</td>
       <td style="white-space:nowrap">
@@ -1163,7 +1163,7 @@ async function descargarPdf() {
        { content: "Causal de alta", rowSpan: 2, styles: h }, { content: "Valor tasación", rowSpan: 2, styles: h }, { content: "Ubicación física", rowSpan: 2, styles: h }],
       ["Marca", "Modelo", "Color", "Dimensiones", "Serie"].map(t => ({ content: t, styles: h }))
     ],
-    body: lista.map((b, i) => [i + 1, (b.codigo_dac || "") + (b.codigo_patrimonial ? "\nAnt.: " + b.codigo_patrimonial : ""), b.denominacion, b.marca || "", b.modelo || "", b.color || "", b.dimensiones || "", (b.serie || b.codigo_dac || "") + (b.serie_anterior ? "\nAnt.: " + b.serie_anterior : ""),
+    body: lista.map((b, i) => [i + 1, (b.codigo_dac || "") + (b.codigo_patrimonial ? "\nAnt.: " + b.codigo_patrimonial : ""), b.denominacion, b.marca || "", b.modelo || "", b.color || "", b.dimensiones || "", b.serie || "",
       b.estado, b.cuenta_contable || "", b.valor_neto != null ? Number(b.valor_neto).toFixed(2) : "", (b.causal_alta || "") + (b.procedencia ? " – " + b.procedencia : ""),
       b.valor_tasacion != null ? Number(b.valor_tasacion).toFixed(2) : "", b.ubicacion]),
     theme: "grid",
