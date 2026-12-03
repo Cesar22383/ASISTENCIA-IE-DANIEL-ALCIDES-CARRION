@@ -1083,7 +1083,8 @@ function iconoAmb(a) {
 function tarjetaAmb(a) {
   const n = bienes.filter(b => b.ubicacion === a.nombre).length;
   const nombre = a.nombre === "Aula de Innovación Pedagógica" ? "Aula de Innovación Pedagógica (AIP)" : a.nombre;
-  return `<button class="amb ${a.tipo === "Aula" ? "" : "area"}" data-amb="${esc(a.nombre)}">
+  const ultimo = leerLocal("inv_ambiente") === a.nombre;
+  return `<button class="amb ${a.tipo === "Aula" ? "" : "area"}" data-amb="${esc(a.nombre)}"${ultimo ? ' style="border-color:var(--verde);box-shadow:0 0 0 3px rgba(32,166,90,.18)"' : ""}>
     <span class="ic">${iconoAmb(a)}</span><b>${esc(nombre)}</b>
     <small>${a.responsable ? "👤 " + esc(a.responsable) : "Sin responsable"}</small>
     <span class="num">${n} bien(es)</span></button>`;
@@ -1234,10 +1235,7 @@ limpiar(false);
 let ok = false; try { ok = sessionStorage.getItem("inv_ok") === "1"; } catch (e) {}
 async function iniciar() {
   await cargarBienes();
-  const guardado = leerLocal("inv_ambiente");
-  if (guardado === "__todo__") elegirAmbiente("");
-  else if (guardado && ambientes.some(a => a.nombre === guardado)) elegirAmbiente(guardado);
-  else abrirSelector();
+  abrirSelector();   // siempre mostrar la lista de aulas y áreas al entrar
 }
 // Eventos de ambientes
 $("btnCambiarAmb").onclick = abrirSelector;
