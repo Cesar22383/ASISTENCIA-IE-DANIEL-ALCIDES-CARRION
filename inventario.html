@@ -285,9 +285,9 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
     <div class="caja-acceso">
       <div class="candado">🔐</div>
       <h2>Bienvenido</h2>
-      <p>Ingresa tu PIN para entrar a PatriDAC.</p>
-      <label for="pin">PIN de acceso</label>
-      <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off">
+      <p>Ingresa la contraseña para entrar a PatriDAC.</p>
+      <label for="pin">Contraseña</label>
+      <input id="pin" type="password" inputmode="text" autocapitalize="characters" maxlength="12" placeholder="••••••••" autocomplete="off">
       <button id="btnEntrar">Ingresar →</button>
       <div id="errorPin"></div>
       <div class="pt-pie">Inventario por aulas y áreas<br>© 2026 · I.E. Daniel Alcides Carrión</div>
@@ -513,7 +513,8 @@ td{padding:9px 12px;border-top:1px solid #eef0f5;font-size:13.5px;vertical-align
    ===================================================== */
 const SUPABASE_URL = "https://glgmttpaqheuvqplbjrl.supabase.co";
 const SUPABASE_KEY = "sb_publishable_MX3PWni7cZ3hF7JqtFXb9A_Ee0iwIIb";
-const PIN_ACCESO = "2026";
+const PIN_ACCESO = "DAC-2026";
+const limpiarClave = t => String(t || "").toUpperCase().replace(/[\s\-_]/g, "");
 const FUNCION_IA = SUPABASE_URL + "/functions/v1/analizar-bien";
 const SIN_SERIE = "SIN SERIE";
 const TEXTOS_RANURA = ["Bien completo", "Etiqueta 1", "Etiqueta 2"];
@@ -1334,10 +1335,10 @@ function pintarAdm() {
    EVENTOS
    ===================================================== */
 function entrar() {
-  if ($("pin").value === PIN_ACCESO) {
-    try { sessionStorage.setItem("inv_ok", "1"); } catch (e) {}
+  if (limpiarClave($("pin").value) === limpiarClave(PIN_ACCESO)) {
+    try { sessionStorage.setItem("inv_ok2", "1"); } catch (e) {}
     $("acceso").style.display = "none"; iniciar();
-  } else { $("errorPin").textContent = "PIN incorrecto."; $("pin").value = ""; }
+  } else { $("errorPin").textContent = "Contraseña incorrecta."; $("pin").value = ""; }
 }
 $("btnEntrar").onclick = entrar;
 $("pin").addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
@@ -1406,7 +1407,7 @@ $("btnCerrarFoto").onclick = () => $("fotoFondo").classList.remove("ver");
 $("fotoFondo").addEventListener("click", e => { if (e.target.id === "fotoFondo") $("fotoFondo").classList.remove("ver"); });
 
 limpiar(false);
-let ok = false; try { ok = sessionStorage.getItem("inv_ok") === "1"; } catch (e) {}
+let ok = false; try { ok = sessionStorage.getItem("inv_ok2") === "1"; } catch (e) {}
 async function iniciar() {
   await cargarBienes();
   abrirSelector();   // siempre mostrar la lista de aulas y áreas al entrar
