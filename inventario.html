@@ -168,6 +168,8 @@ textarea{height:64px;resize:vertical}
 .cant button{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--borde);background:#fff;font-size:22px;font-weight:700;color:var(--azul)}
 .cant input{text-align:center;font-size:18px;font-weight:700;width:90px}
 .cod-dac{display:inline-block;background:#1d2433;color:#fff;font-family:Consolas,monospace;font-size:12.5px;font-weight:700;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.fila-grupo td{background:#eef2fb;font-weight:700;color:var(--azul,#1b2a4a);padding:7px 10px}
+.fila-grupo span{font-weight:400;color:var(--gris);font-size:13px}
 .cod-ant{display:block;font-size:11.5px;color:var(--gris);font-family:Consolas,monospace}
 .btn-etq{background:var(--azul);color:#fff;border:none;padding:11px 18px;border-radius:10px;font-weight:700;font-size:14px}
 
@@ -575,6 +577,7 @@ async function cargarBienes() {
     if (!r.ok) await error(r);
     if (!ra.ok) await error(ra);
     bienes = await r.json();
+    ordenarBienes();
     ambientes = await ra.json();
     // ambientes usados en bienes pero que no están en la lista (por si acaso)
     [...new Set(bienes.map(b => b.ubicacion))].forEach(u => { if (u && !ambientes.some(a => a.nombre === u)) ambientes.push({ nombre: u, tipo: "Área", responsable: null, orden: 900 }); });
@@ -910,9 +913,18 @@ function abrirPorCodigo(dac) {
   $("avisoCodigo").textContent = "🏷️ " + dac + " · " + b.denominacion + " (" + b.ubicacion + "). Puedes revisar o corregir sus datos.";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-function ordenarBienes() {
-  bienes.sort((a, b) => String(a.ubicacion).localeCompare(String(b.ubicacion)) || String(a.codigo_dac || "").localeCompare(String(b.codigo_dac || "")));
+/* Tipo de bien = primera palabra de la denominación (Silla, Mesa, Laptop...) para agruparlos */
+function tipoBien(b) {
+  // singular y plural cuentan igual: silla/sillas, cargador/cargadores, estante/estantes
+  const t = norm(String(b.denominacion || "").trim().split(/\s+/)[0] || "otros").replace(/[^a-z0-9]/g, "");
+  return (t.length > 3 ? t.replace(/s$/, "").replace(/e$/, "") : t) || "otros";
 }
+function compararBienes(a, b) {
+  return String(a.ubicacion).localeCompare(String(b.ubicacion)) ||
+    tipoBien(a).localeCompare(tipoBien(b)) ||
+    String(a.codigo_dac || "").localeCompare(String(b.codigo_dac || ""));
+}
+function ordenarBienes() { bienes.sort(compararBienes); }
 async function guardar() {
   const codigo = $("codigo").value.trim();
   const datos = {
@@ -1053,7 +1065,7 @@ function agregarACola(lista) {
   guardarCola(c); pintarCola();
 }
 function bienesEnCola() {
-  return leerCola().map(id => bienes.find(b => b.id === id)).filter(Boolean);
+  return leerCola().map(id => bienes.find(b => b.id === id)).filter(Boolean).sort(compararBienes);
 }
 function pintarCola() {
   const lista = bienesEnCola();
@@ -1089,7 +1101,11 @@ function pintarInventario() {
   $("rRegular").textContent = lista.filter(b => b.estado === "Regular").length;
   $("rMalos").textContent = lista.filter(b => b.estado === "Malo").length;
   $("rValor").textContent = soles(lista.reduce((s, b) => s + Number(b.valor_neto || 0), 0));
-  $("cuerpo").innerHTML = lista.length ? lista.map((b, i) => `
+  $("cuerpo").innerHTML = lista.length ? lista.map((b, i) => {
+    const grupo = tipoBien(b) + "|" + b.ubicacion, ant = i ? tipoBien(lista[i - 1]) + "|" + lista[i - 1].ubicacion : "";
+    const n = lista.filter(x => tipoBien(x) + "|" + x.ubicacion === grupo).length;
+    const cab = grupo !== ant ? `<tr class="fila-grupo"><td colspan="10">${esc(String(b.denominacion || "").trim().split(/\s+/)[0] || "Otros")} <span>· ${n} bien(es)${$("filtroUbicacion").value ? "" : " · " + esc(b.ubicacion)}</span></td></tr>` : "";
+    return cab + `
     <tr>
       <td>${i + 1}</td><td><span class="cod-dac">${esc(b.codigo_dac || "—")}</span>${b.codigo_patrimonial ? `<span class="cod-ant">Ant.: ${esc(b.codigo_patrimonial)}</span>` : ""}${b.procedencia ? `<span class="cod-ant" style="font-family:inherit">${esc(b.causal_alta || "")} · ${esc(b.procedencia)}</span>` : ""}</td><td>${esc(b.denominacion)}</td>
       <td>${esc(b.marca || "")}</td><td>${esc(b.modelo || "")}</td><td>${esc(b.serie || "")}</td>
@@ -1101,7 +1117,7 @@ function pintarInventario() {
         <button class="mini" data-acc="editar" data-id="${b.id}" title="Editar">✏️</button>
         <button class="mini del" data-acc="borrar" data-id="${b.id}" title="Eliminar">🗑</button>
       </td>
-    </tr>`).join("") : `<tr><td colspan="10" class="vacio">No hay bienes registrados${$("filtroUbicacion").value ? " en este ambiente" : ""}.</td></tr>`;
+    </tr>`; }).join("") : `<tr><td colspan="10" class="vacio">No hay bienes registrados${$("filtroUbicacion").value ? " en este ambiente" : ""}.</td></tr>`;
 }
 async function verFoto(id) {
   const b = bienes.find(x => x.id === id);
